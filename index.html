@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1B5E20">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Agriloft Harvest CRM</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: field tool for village officers – calm, clear, big touch targets.
+   IDEA: the v3 design PDF brought to life – a phone app in deep/fresh green with a gold real-estate wing.
+   PICTURE: the working app itself; green app bar, light-green ground, white cards.
+   COLOUR and TYPE: #1B5E20/#2E7D32/#43A047 on #E8F5E9, gold #B8912F for Green Valley, WhatsApp #25D366; Poppins + Noto Sans Telugu.
+   LAYOUT: one centred phone column (max 560px), sticky app bar, bottom nav; admin widens to 980px. */
+:root{color-scheme:light;--dg:#1B5E20;--pg:#2E7D32;--fg:#43A047;--lg:#E8F5E9;--gold:#B8912F;--wa:#25D366;--ink:#17261a;--mute:#5b6d5e;--line:#cfe2d1;--card:#fff;--warn:#FFF4DC}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--lg);color:var(--ink);font:15px/1.5 'Poppins','Noto Sans Telugu',system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+.bar{position:sticky;top:0;z-index:20;background:linear-gradient(90deg,var(--dg),var(--pg));color:#fff;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;display:flex;align-items:center;gap:10px}
+.bar.gold{background:linear-gradient(90deg,#8f6f1f,var(--gold))}
+.bar h1{font-size:17px;margin:0;font-weight:600;flex:1;line-height:1.25}
+.bar small{display:block;font-size:12px;font-weight:400;opacity:.85}
+.ib{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:10px;min-width:40px;height:40px;padding:0 10px;cursor:pointer;font-weight:600}
+main{max-width:560px;margin:0 auto;padding:14px 14px 100px;display:grid;gap:12px}
+body.wide main{max-width:980px}
+.card{background:var(--card);border-radius:14px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.07);display:grid;gap:10px}
+.card h2{margin:0;font-size:16px;color:var(--dg)}
+.card h3{margin:0;font-size:14px;color:var(--pg)}
+.lbl{font-size:13px;color:var(--mute);font-weight:500}
+.f{display:grid;gap:4px}
+input,select,textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;background:#fff;font-size:16px;min-height:46px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pg);box-shadow:0 0 0 3px #c8e6c9}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>.f{flex:1 1 140px}
+.btn{border:0;border-radius:12px;min-height:48px;padding:10px 16px;font-weight:600;background:var(--pg);color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;text-align:center}
+.btn.blk{width:100%}.btn.gold{background:var(--gold)}.btn.wa{background:var(--wa);color:#073b1c}.btn.ol{background:#fff;color:var(--pg);border:1.5px solid var(--pg)}.btn.ol.g{color:var(--gold);border-color:var(--gold)}.btn.sm{min-height:38px;padding:6px 12px;font-size:13px;border-radius:10px}.btn.red{background:#fde8e6;color:#a3261b}
+.btn.big{min-height:76px;font-size:17px;flex-direction:column;gap:0}.btn.big span{font-weight:400;font-size:12px;opacity:.9}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.ch{position:relative}.ch input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;min-height:0}
+.ch span{display:inline-flex;align-items:center;min-height:40px;padding:6px 13px;border-radius:20px;border:1.5px solid var(--fg);color:var(--pg);background:#fff;font-size:14px;font-weight:500}
+.ch input:checked+span{background:var(--pg);color:#fff}
+.ch input:focus-visible+span{outline:3px solid var(--dg);outline-offset:2px}
+.gch .ch span{border-color:var(--gold);color:var(--gold)}.gch .ch input:checked+span{background:var(--gold);color:#fff}
+.tabs{display:flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.tabs button{flex:1;border:0;background:none;padding:11px;font-weight:600;color:var(--mute);cursor:pointer}
+.tabs button.on{background:var(--pg);color:#fff}
+.li{background:#fff;border-radius:12px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 1px 2px rgba(0,0,0,.06);text-decoration:none;color:inherit;cursor:pointer}
+.li b{display:block}.li i{font-style:normal;color:var(--mute);font-size:13px}
+.tag{font-size:12px;padding:3px 10px;border-radius:12px;background:var(--lg);color:var(--pg);font-weight:600;white-space:nowrap}
+.tag.g{background:#f6edd6;color:#7a5c12}.tag.r{background:#fde8e6;color:#a3261b}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.st{background:#fff;border-radius:12px;padding:10px;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.06)}.st b{display:block;font-size:22px;color:var(--pg)}.st span{font-size:12px;color:var(--mute)}
+.note{background:var(--warn);border:1px dashed var(--gold);color:#6b500f;border-radius:10px;padding:9px 12px;font-size:13px}
+.ok{background:#e3f3e4;border:1px solid var(--fg);color:var(--dg);border-radius:10px;padding:9px 12px;font-size:13px}
+.err{background:#fde8e6;color:#a3261b;border-radius:10px;padding:9px 12px;font-size:14px;font-weight:500}
+.prog{height:7px;background:#cfe3cf;border-radius:4px;overflow:hidden}.prog div{height:100%;background:var(--fg);transition:width .3s}
+.wab{background:#DCF8C6;border-radius:12px;padding:12px;font-size:14px;white-space:pre-wrap;line-height:1.5}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px);z-index:20}
+.nav a{flex:1;max-width:140px;text-align:center;padding:9px 2px 10px;font-size:12px;color:var(--mute);text-decoration:none;font-weight:500}
+.nav a.on{color:var(--pg);font-weight:700}.nav a .d{display:block;font-size:19px;line-height:1.2}
+.eqg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.eq{background:#fff;border-radius:12px;padding:10px;display:grid;gap:6px;box-shadow:0 1px 2px rgba(0,0,0,.06);border:2px solid transparent}
+.eq.on{border-color:var(--gold)}.eq .pic{height:70px;border-radius:10px;background:linear-gradient(135deg,#e9f3e9,#c5e1c6);display:grid;place-items:center;font-size:34px}
+.eq b{font-size:14px}.eq p{margin:0;font-size:12px;color:var(--mute)}
+.crop{display:grid;grid-template-columns:1fr 84px 40px;gap:6px;align-items:center}
+.hero{background:linear-gradient(135deg,var(--dg),var(--fg));color:#fff;border-radius:16px;padding:18px}
+.hero h2{color:#fff;font-size:20px;margin:0}
+.login{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(160deg,var(--dg),var(--fg))}
+.login .card{width:100%;max-width:420px}
+.logo{width:56px;height:56px;border-radius:16px;background:var(--lg);display:grid;place-items:center;font-size:30px;margin:0 auto}
+.thumb{width:100%;max-height:220px;object-fit:cover;border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--dg);background:var(--lg)}
+.hide{display:none!important}
+a.lnk{color:var(--pg);font-weight:600}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--dg);color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;z-index:50;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+{
+/* ================= data store (this phone; Supabase connection is the next step) ================= */
+const K='agl_crm';
+const MANDALS=['Asifabad','Rebbena','Tiryani','Kerameri','Wankidi','Jainoor','Sirpur (U)','Lingapur','Kagaznagar','Sirpur (T)','Koutala','Bejjur','Penchikalpet','Dahegaon','Chintalamanepally'];
+const CROPS=['వరి · Paddy','పత్తి · Cotton','మొక్కజొన్న · Maize','జొన్న · Jowar','సజ్జ · Bajra','రాగి · Ragi','గోధుమ · Wheat','కంది · Red gram','పెసర · Green gram','మినుము · Black gram','శనగ · Bengal gram','సోయాబీన్ · Soybean','వేరుశనగ · Groundnut','నువ్వులు · Sesame','పొద్దుతిరుగుడు · Sunflower','ఆవాలు · Mustard','ఆముదం · Castor','చెరకు · Sugarcane','పసుపు · Turmeric','మిర్చి · Chilli','అల్లం · Ginger','ఉల్లి · Onion','టమాటో · Tomato','బెండ · Okra','వంకాయ · Brinjal','కూరగాయలు · Vegetables (other)','ఆకుకూరలు · Leafy greens','మామిడి · Mango','అరటి · Banana','బొప్పాయి · Papaya','జామ · Guava','నిమ్మ · Lemon','బత్తాయి · Sweet orange','దానిమ్మ · Pomegranate','కొబ్బరి · Coconut','ఆయిల్ పామ్ · Oil palm','జీడిమామిడి · Cashew','పుచ్చ · Watermelon','పూలు · Flowers','పశుగ్రాసం · Fodder','ఇతర · Other'];
+const EQUIP=[
+ ['solar','☀️','సోలార్ పంప్','Solar pump','కరెంట్ బిల్లు లేకుండా పగలు నీరు · No power bill, daytime water'],
+ ['ev','🚜','EV ట్రాక్టర్','EV tractor','డీజిల్ ఖర్చు తక్కువ · Low running cost, less noise'],
+ ['drone','🛸','డ్రోన్ స్ప్రేయర్','Drone sprayer','ఎకరం 10 నిమిషాల్లో పిచికారీ · Fast, even spraying'],
+ ['seeddrill','🌱','సీడ్ డ్రిల్','Seed drill','వరుసల్లో విత్తనం, విత్తనం ఆదా · Line sowing, saves seed'],
+ ['harvester','🌾','హార్వెస్టర్','Harvester','కూలీ తగ్గుతుంది, త్వరగా కోత · Less labour, quick harvest'],
+ ['drip','💧','డ్రిప్ సిస్టమ్','Drip system','కంపెనీ ఇన్‌స్టాల్ చేస్తుంది · Company installs; 50% water saving'],
+ ['fertig','🧪','ఫర్టిగేషన్ యూనిట్','Fertigation unit','పంపు ద్వారా ఎరువు, కూలీ లేదు · Fertilizer through pump'],
+ ['electric','⚡','ఎలక్ట్రిక్ పంప్','Electric pump','అధిక సామర్థ్యం గల పంప్ · Efficient motor pump'],
+ ['rwh','🌧️','వర్షపు నీటి సంరక్షణ','Rainwater harvesting','ఫారం పాండ్ / రీఛార్జ్ పిట్ · Farm pond, recharge pit'],
+ ['weeder','🔧','పవర్ వీడర్','Power weeder','కలుపు తీయడం సులభం · Easy weeding'],
+];
+const OFFERS=[['seeds','కొత్త నాణ్యమైన విత్తన రకాలు · New quality seed varieties'],['buyback','బైబ్యాక్ ఒప్పందం · Buyback agreement'],['supply','విత్తనం + ఎరువు సరఫరా · Seed + fertilizer supply'],['training','సాగులో శిక్షణ · Training during cultivation'],['scientist','ఫీల్డ్ ఆఫీసర్ / సైంటిస్ట్ విజిట్ (పంట వ్యాధి, ఎరువు సలహా) · Scientist visit'],['tools','పరికరాలు అందించడం · Implements / tools'],['vermi','వర్మీకంపోస్ట్ · Vermicompost'],['biochar','బయోచార్ · Biochar'],['learnbio','స్వయంగా బయో ఎరువులు తయారు చేయడం నేర్చుకోవడం · Learn to make bio inputs']];
+const INTS=[['fishery','🐟 చేపల పెంపకం · Fishery'],['dairy','🐄 డైరీ · Dairy'],['goat','🐐 మేకల ఫారం · Goat farm'],['chicken','🐓 నాటుకోడి · Country chicken'],['foodproc','🏭 ఫుడ్ ప్రాసెసింగ్ · Food processing'],['dehyd','🌞 డీహైడ్రేషన్ యూనిట్ · Dehydration unit'],['cold','❄️ కోల్డ్ చైన్ · Cold chain']];
+const YMN=[['yes','అవును · Yes'],['maybe','ఆలోచిస్తాం · Maybe'],['no','లేదు · No']];
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>new Date().toLocaleDateString('en-CA');const day=iso=>{try{return new Date(iso).toLocaleDateString('en-CA')}catch(e){return ''}};
+const fmtT=iso=>{try{return new Date(iso).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return iso}};
+const money=n=>n===''||n==null||isNaN(+n)?'—':'₹ '+(+n).toLocaleString('en-IN');
+
+/* ================= Supabase (settings come from config.js) ================= */
+const CFG={DOMAIN:'agriloft.app',...(window.AGL_CONFIG||{})};
+if(!/^https:\/\//.test(CFG.SUPABASE_URL||"")||!CFG.SUPABASE_KEY||/PASTE/.test(CFG.SUPABASE_KEY)){document.getElementById('app').innerHTML='<div class="login"><div class="card"><h2>⚙️ సెటప్ పూర్తి కాలేదు</h2><p>config.js ఫైల్‌లో Supabase Project URL, Publishable key పెట్టండి.</p></div></div>';throw new Error('config missing')}
+const sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'agl-auth'}});
+const FIN_KEYS=['finStatus','house','assets','loans','needLoan','seedSrc','fertCost','sellWhere'];
+const DEF_SET={adminPhone:'',company:'Agriloft Harvest Pvt. Ltd.',farmerLink:'',social:{youtube:'',instagram:'',facebook:'',linkedin:''}};
+function blank(){return{settings:JSON.parse(JSON.stringify(DEF_SET)),users:[],gps:[],villages:[],attendance:[],farmers:[],leads:[],resets:[],regs:[]}}
+let DB=blank(),ME=null;
+const chk=r=>{if(r.error)throw new Error(r.error.message||'error');return r.data};
+const isNet=e=>!navigator.onLine||/fetch|network|Failed to|Load failed|timeout/i.test(String(e&&e.message||e));
+const mapU=p=>({id:p.id,role:p.role==='admin'?'admin':'officer',name:p.full_name||p.login_id,uid:p.login_id,mobile:p.phone||'',email:p.email||'',mandal:p.mandal||'',blocked:!!p.blocked});
+const mapF=(r,fin)=>({...(r.data||{}),...(fin||{}),id:r.id,by:r.created_by,at:r.created_at,mandal:r.mandal,gp:r.gp_id,village:r.village_id,head:r.head,phone:r.phone,photo:r.photo_path,leadId:r.lead_id});
+const mapL=r=>({...(r.data||{}),id:r.id,by:r.created_by,at:r.created_at,farmer:r.farmer_id,name:r.name,phone:r.phone});
+function save(){try{localStorage.setItem(K+'_cache',JSON.stringify({me:ME,db:{...DB,attendance:DB.attendance.map(a=>({...a,photo:String(a.photo||'').startsWith('data:')?'':a.photo}))}}))}catch(e){}}
+async function loadSettings(){try{const r=chk(await sb.from('agl_settings').select('data').eq('id',1).maybeSingle());DB.settings={...JSON.parse(JSON.stringify(DEF_SET)),...(r?.data||{})};DB.settings.social={...DEF_SET.social,...(DB.settings.social||{})}}catch(e){}}
+async function loadAll(){
+ const q=(t,sel='*')=>sb.from(t).select(sel).limit(10000);
+ const since=new Date(Date.now()-62*864e5).toISOString();
+ const [pr,gp,vi,at,fa,le]=await Promise.all([q('profiles'),q('agl_gps'),q('agl_villages'),sb.from('agl_attendance').select('*').gte('at',since).order('at').limit(10000),q('agl_farmers').order('created_at'),q('agl_leads').order('created_at')]);
+ DB.users=chk(pr).map(mapU);DB.gps=chk(gp).map(g=>({id:g.id,mandal:g.mandal,name:g.name,by:g.created_by}));DB.villages=chk(vi).map(v=>({id:v.id,gp:v.gp_id,name:v.name}));
+ DB.attendance=chk(at).map(a=>({user:a.user_id,at:a.at,lat:a.lat,lng:a.lng,acc:a.accuracy_m,photo:a.photo_path}));
+ let fin={};if(isAdmin()){const r=await q('agl_farmer_finance');if(!r.error)r.data.forEach(x=>fin[x.farmer_id]=x.data)}
+ DB.farmers=chk(fa).map(r=>mapF(r,fin[r.id]));DB.leads=chk(le).map(mapL);
+ if(isAdmin()){const [rg,rs]=await Promise.all([q('agl_regs').order('created_at'),q('agl_resets').order('created_at')]);DB.regs=rg.error?[]:rg.data.map(r=>({...r,at:r.created_at}));DB.resets=rs.error?[]:rs.data.map(r=>({id:r.id,uid:r.login_id,at:r.created_at,done:r.done}))}
+ await loadSettings();save()}
+/* ---- offline outbox: saves wait on the phone and go up when internet returns ---- */
+let OUT=[];try{OUT=JSON.parse(localStorage.getItem(K+'_out')||'[]')}catch(e){}
+const saveOut=()=>{try{localStorage.setItem(K+'_out',JSON.stringify(OUT))}catch(e){toast('⚠️ ఫోన్ స్టోరేజ్ నిండింది')}};
+async function upload(dataUrl,kind){const blob=await (await fetch(dataUrl)).blob();const path=`${ME.id}/${kind}/${Date.now()}-${Math.random().toString(36).slice(2,7)}.jpg`;chk(await sb.storage.from('agl-files').upload(path,blob,{contentType:'image/jpeg'}));return path}
+async function runOp(op){if(op.photo){op.row[op.photo.field]=await upload(op.photo.data,op.photo.kind);delete op.photo}
+ if(op.t==='ins')chk(await sb.from(op.table).insert(op.row));else if(op.t==='upd')chk(await sb.from(op.table).update(op.patch).eq('id',op.id))}
+async function exec(op){if(OUT.length){OUT.push(op);saveOut();flush();return 'queued'}
+ try{await runOp(op);return 'ok'}catch(e){if(isNet(e)){OUT.push(op);saveOut();return 'queued'}throw e}}
+let flushing=false;
+async function flush(){if(flushing||!OUT.length||!navigator.onLine||!ME)return;flushing=true;
+ try{while(OUT.length){try{await runOp(OUT[0]);OUT.shift();saveOut()}catch(e){if(isNet(e))break;console.error(e);OUT.push(OUT.shift());saveOut();break}}}finally{flushing=false}
+ if(!OUT.length)toast('✅ అన్నీ ఆన్‌లైన్‌కి సింక్ అయ్యాయి');syncTag()}
+function syncTag(){const e=$('#syncTag');if(e)e.innerHTML=OUT.length?`<span class="tag r">⏳ ${OUT.length} సేవ్‌లు ఇంటర్నెట్ కోసం వేచి ఉన్నాయి</span>`:''}
+window.addEventListener('online',flush);setInterval(flush,60000);
+const urlCache={};
+async function signed(path){if(!path)return '';if(path.startsWith('data:'))return path;if(urlCache[path])return urlCache[path];const r=await sb.storage.from('agl-files').createSignedUrl(path,3600);return r.error?'':(urlCache[path]=r.data.signedUrl)}
+async function fn(body){const r=await sb.functions.invoke('agl-admin',{body});if(r.error){let m=r.error.message;try{const j=await r.error.context.json();m=j.error||m}catch(e){}throw new Error(m)}return r.data}
+const isAdmin=()=>ME&&ME.role==='admin';
+const S={tab:'officer',survey:null,step:1,catSel:new Set(),lead:null};
+
+const $=s=>document.querySelector(s);
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2400)}
+const wa=(phone,text)=>{const p=String(phone||'').replace(/\D/g,'');const n=p.length===10?'91'+p:p;return 'https://wa.me/'+n+'?text='+encodeURIComponent(text)};
+function chips(name,opts,val,multi,gold){const v=multi?(val||[]):[val];return `<div class="chips ${gold?'gch':''}">${opts.map(([k,l])=>`<label class="ch"><input type="${multi?'checkbox':'radio'}" name="${name}" value="${k}" ${v.includes(k)?'checked':''}><span>${esc(l)}</span></label>`).join('')}</div>`}
+const fld=(lbl,id,val,type='text',extra='')=>`<div class="f"><label class="lbl" for="${id}">${lbl}</label><input id="${id}" name="${id}" type="${type}" value="${esc(val??'')}" ${extra}></div>`;
+function bar(title,sub,opts={}){return `<header class="bar ${opts.gold?'gold':''}">${opts.back?`<button class="ib" data-go="${opts.back}" aria-label="Back">‹</button>`:''}<h1>${title}${sub?`<small>${sub}</small>`:''}</h1>${opts.right||''}</header>`}
+function nav(cur){const items=isAdmin()?[['admin','📊','డాష్‌బోర్డ్'],['officers','👥','ఆఫీసర్లు'],['farmers','🌾','రైతులు'],['gv','🏡','Green Valley'],['settings','⚙️','సెట్టింగ్స్']]:[['home','🏠','హోమ్'],['mandal','📋','సర్వే'],['gv','🏡','Green Valley'],['catalog','🛠','కేటలాగ్']];return `<nav class="nav">${items.map(([h,i,l])=>`<a href="#${h}" class="${cur===h?'on':''}"><span class="d">${i}</span>${l}</a>`).join('')}</nav>`}
+const myFarmers=()=>isAdmin()?DB.farmers:DB.farmers.filter(f=>f.by===ME.id);
+const myLeads=()=>isAdmin()?DB.leads:DB.leads.filter(l=>l.by===ME.id);
+const checkedIn=u=>DB.attendance.find(a=>a.user===u&&day(a.at)===today());
+const uname=id=>ME&&id===ME.id?ME.name:(DB.users.find(u=>u.id===id)||{}).name||'—';
+
+/* ================= views ================= */
+const V={};
+V.login=(err)=>{let rem={};try{rem=JSON.parse(localStorage.getItem(K+'_rem')||'{}')}catch(e){}const r=rem[S.tab]||{};
+return `<div class="login"><form class="card" id="loginF">
+ <div style="text-align:center"><div class="logo">🌿</div><h2 style="margin-top:8px;font-size:19px">Agriloft Harvest + Green Valley</h2><div class="lbl">ఫీల్డ్ CRM · లాగిన్ · Login</div></div>
+ <div class="tabs"><button type="button" data-tab="admin" class="${S.tab==='admin'?'on':''}">Admin</button><button type="button" data-tab="officer" class="${S.tab==='officer'?'on':''}">User / ఆఫీసర్</button></div>
+ ${err?`<div class="err" role="alert">${esc(err)}</div>`:''}
+ ${fld('యూజర్ ID · User ID','lid',r.u||'','text','autocapitalize="none" autocomplete="username" required')}
+ ${fld('పాస్‌వర్డ్ · Password','lpw',r.p||'','password','autocomplete="current-password" required')}
+ <label class="row" style="gap:8px;font-size:14px"><input type="checkbox" id="lrem" style="width:20px;min-height:20px" ${r.u?'checked':''}> గుర్తుంచుకో · Remember me</label>
+ <button class="btn blk" type="submit">లాగిన్ · Login</button>
+ <a class="lnk" href="#forgot" style="text-align:center;font-size:14px">పాస్‌వర్డ్ మర్చిపోయారా? · Forgot password</a>
+ <a class="lnk" href="#farmer" style="text-align:center;font-size:13px;color:var(--mute)">🌾 రైతు యాప్ చూడండి · Farmer app</a>
+ <div class="lbl" style="text-align:center">🔒 డేటా Agriloft CRM Supabase లో భద్రంగా ఉంటుంది</div>
+</form></div>`};
+
+V.forgot=()=>`${bar('పాస్‌వర్డ్ రీసెట్','Forgot password – free method',{back:'login'})}<main>
+ <div class="card"><h2>Forgot password</h2><p style="margin:0">మీ యూజర్ ID ఇవ్వండి. రిక్వెస్ట్ Admin (TBR) కి WhatsApp లో వెళ్తుంది. Admin యాప్‌లో కొత్త పాస్‌వర్డ్ పెట్టి మీకు WhatsApp లో పంపుతారు.</p>
+ ${fld('యూజర్ ID · User ID','fid','','text','autocapitalize="none"')}
+ <button class="btn wa blk" data-act="forgot">📲 Admin కి WhatsApp పంపు</button>
+ ${DB.settings.adminPhone?'':'<div class="note">Admin WhatsApp నంబర్ ఇంకా సెట్ చేయలేదు (Admin → సెట్టింగ్స్).</div>'}</div></main>`;
+
+V.attend=()=>`${bar('హాజరు · Attendance','Selfie + GPS check-in')}<main>
+ <div class="card"><h2>నమస్తే, ${esc(ME.name)} 👋</h2><p style="margin:0">ఫీల్డ్ పని మొదలుపెట్టే ముందు సెల్ఫీ తీసి చెక్-ఇన్ చేయండి.</p>
+ <label class="btn ol blk" for="selfie">📷 సెల్ఫీ తీయండి · Take selfie</label><input id="selfie" type="file" accept="image/*" capture="user" class="hide">
+ <img id="selfPrev" class="thumb hide" alt="Selfie preview">
+ <div id="geoBox" class="lbl">📍 లొకేషన్ తీసుకుంటున్నాం…</div>
+ <button class="btn blk" data-act="checkin">✅ చెక్-ఇన్ · Check in</button>
+ <div class="note">సెల్ఫీ + GPS లొకేషన్ + సమయం సేవ్ అవుతాయి. Admin అందరి హాజరు చూడగలరు.</div></div>
+ <button class="btn ol sm" data-act="logout">లాగ్ అవుట్</button></main>`;
+
+V.home=()=>{const c=checkedIn(ME.id);const f=myFarmers();return `${bar('నమస్తే, '+esc(ME.name)+' 👋','ఫీల్డ్ ఆఫీసర్ · Field officer',{right:'<button class="ib" data-act="logout">⎋</button>'})}<main>
+ <div id="syncTag"></div><div class="chips"><span class="tag">📍 మండలం: ${esc(ME.mandal||'—')}</span>${c?`<span class="tag">✅ Checked in ${fmtT(c.at).split(', ')[1]||''}</span>`:'<a href="#attend" class="tag r">⏳ చెక్-ఇన్ చేయలేదు</a>'}</div>
+ <div class="stats"><div class="st"><b>${f.filter(x=>day(x.at)===today()).length}</b><span>ఈరోజు సర్వేలు</span></div><div class="st"><b>${f.length}</b><span>మొత్తం రైతులు</span></div><div class="st"><b>${myLeads().length}</b><span>GV లీడ్స్</span></div></div>
+ <a class="btn big" href="#mandal">🌾 రైతు సర్వే<span>Farmer Survey – Agriloft Harvest</span></a>
+ <a class="btn big gold" href="#gv">🏡 Green Valley<span>Plot leads & site visits</span></a>
+ <a class="btn ol blk" href="#catalog">🛠 పరికరాల కేటలాగ్ · Equipment Catalogue</a>
+ <a class="btn ol blk" href="#myfarmers">📋 నా రైతుల జాబితా · My farmers</a>
+</main>${nav('home')}`};
+
+V.mandal=()=>{const m=isAdmin()?(S.adminMandal||MANDALS[0]):ME.mandal;const gps=DB.gps.filter(g=>g.mandal===m);return `${bar(esc(m)+' మండలం','గ్రామ పంచాయతీలు · Gram Panchayats',{back:isAdmin()?'admin':'home'})}<main>
+ ${!m?'<div class="note">Admin ఇంకా మీకు మండలం కేటాయించలేదు.</div>':''}
+ ${gps.length?gps.map(g=>{const vs=DB.villages.filter(v=>v.gp===g.id);const n=DB.farmers.filter(f=>f.gp===g.id).length;return `<a class="li" href="#gp-${g.id}"><span><b>${esc(g.name)}</b><i>${vs.length} గ్రామాలు · ${n} సర్వేలు</i></span>›</a>`}).join(''):'<div class="card"><p style="margin:0">ఇంకా GP లు లేవు. కింద బటన్‌తో మీ మండలంలోని గ్రామ పంచాయతీలు జోడించండి.</p></div>'}
+ ${m?`<div class="card"><div class="row"><div class="f"><label class="lbl" for="gpn">కొత్త GP పేరు · New GP</label><input id="gpn" placeholder="ఉదా: Golet"></div></div><button class="btn blk" data-act="addgp" data-m="${esc(m)}">+ GP జోడించు · Add GP</button></div>`:''}
+</main>${nav('mandal')}`};
+
+V.gp=(id)=>{const g=DB.gps.find(x=>x.id===id);if(!g)return V.mandal();const vs=DB.villages.filter(v=>v.gp===id);return `${bar(esc(g.name)+' GP','గ్రామాలు / ఆవాసాలు · Villages',{back:'mandal'})}<main>
+ ${vs.length?vs.map(v=>`<div class="li"><span><b>${esc(v.name)}</b><i>${DB.farmers.filter(f=>f.village===v.id).length} సర్వేలు</i></span><button class="btn sm" data-act="startsurvey" data-v="${v.id}">+ సర్వే</button></div>`).join(''):'<div class="card"><p style="margin:0">ఈ GP కింద గ్రామాలు జోడించండి.</p></div>'}
+ <div class="card"><div class="f"><label class="lbl" for="vn">కొత్త గ్రామం / ఆవాసం · New village</label><input id="vn" placeholder="ఉదా: Golet Thanda"></div><button class="btn ol blk" data-act="addvillage" data-gp="${id}">+ గ్రామం జోడించు · Add village</button></div>
+</main>${nav('mandal')}`};
+
+/* ---- survey ---- */
+const STEPS=['కుటుంబం · Family','భూమి & పంటలు · Land & crops','ఆర్థిక స్థితి · Finance','జ్ఞానం & ఆసక్తులు · Interests','యంత్రాలు & నీటిపారుదల · Machinery','కంపెనీ ఆఫర్ & బయో · Company offer','ఫోటో & GPS · Photo','ముగింపు · Finish'];
+function sv(){return S.survey}
+V.survey=()=>{const s=sv();if(!s)return V.home();const n=S.step;const vil=DB.villages.find(v=>v.id===s.village)||{};
+ let b='';
+ if(n===1)b=`${fld('కుటుంబ పెద్ద పేరు · Head name *','head',s.head,'text','required')}
+  <div class="row">${fld('ఫోన్ · Phone *','phone',s.phone,'tel','inputmode="numeric" maxlength="10"')}${fld('గ్రామం · Village','vname',vil.name,'text','disabled')}</div>
+  <div class="row">${fld('కుటుంబ సభ్యుల సంఖ్య · Family members','members',s.members,'number','min="1"')}${fld('వ్యవసాయంలో పనిచేసేవారు · Working on farm','farmWorkers',s.farmWorkers,'number','min="0"')}</div>
+  <div class="row">${fld('పిల్లలు చదువుతున్నారు · Children studying','kidsStudy',s.kidsStudy,'number','min="0"')}${fld('పిల్లలు ఉద్యోగం · Children working','kidsWork',s.kidsWork,'number','min="0"')}</div>
+  <div class="lbl">పిల్లల ఉద్యోగ రకం · Job type</div>${chips('jobType',[['govt','ప్రభుత్వ · Govt'],['private','ప్రైవేట్ · Private'],['abroad','విదేశం · Abroad'],['own','స్వంత · Own']],s.jobType,true)}
+  ${fld('చదువు / ఉద్యోగ వివరాలు · Education / job details','kidsDetail',s.kidsDetail)}
+  <div class="lbl">పిల్లల్ని ఇంకా చదివించాలనుకుంటున్నారా? · Plan to educate further</div>${chips('eduPlan',YMN,s.eduPlan)}`;
+ if(n===2){const tot=+s.acres||0,used=(s.crops||[]).reduce((a,c)=>a+(+c.ac||0),0);b=`<div class="row">${fld('మొత్తం ఎకరాలు · Total acres *','acres',s.acres,'number','step="0.25" min="0"')}<div class="f"><span class="lbl">స్వంత / కౌలు · Own / lease</span>${chips('tenure',[['own','స్వంత · Own'],['lease','కౌలు · Lease'],['both','రెండూ · Both']],s.tenure)}</div></div>
+  <div class="lbl">నీరు & కరెంట్ · Water & power</div>${chips('water',[['power','⚡ కరెంట్'],['borewell','బోర్‌వెల్'],['canal','కాలువ'],['rain','వర్షాధారం'],['well','బావి'],['tank','చెరువు']],s.water,true)}
+  <div class="lbl">పంటల వారీ ఎకరాలు · Crop-wise acres</div>
+  <div id="cropRows" style="display:grid;gap:6px">${(s.crops||[]).map((c,i)=>`<div class="crop"><select data-crop="${i}">${CROPS.map(x=>`<option ${x===c.name?'selected':''}>${x}</option>`).join('')}</select><input type="number" step="0.25" min="0" data-cac="${i}" value="${esc(c.ac)}" aria-label="acres"><button class="btn sm red" data-act="delcrop" data-i="${i}" aria-label="remove">✕</button></div>`).join('')}</div>
+  <button class="btn ol blk sm" data-act="addcrop">+ పంట జోడించు · Add crop</button>
+  <div id="acreChk" class="${used>tot&&tot?'err':'ok'}">${used>tot&&tot?`⚠️ పంట ఎకరాలు (${used}) మొత్తం భూమి (${tot}) కంటే ఎక్కువ`:`✓ ${used} / ${tot||0} ఎకరాలు`}</div>
+  ${fld('కూరగాయల పేర్లు (ఉంటే) · Vegetable names','vegNames',s.vegNames)}
+  ${fld('పంట ఎలా కోస్తారు · How they harvest','harvestHow',s.harvestHow,'text','placeholder="కూలీలు / యంత్రం / రెండూ"')}`}
+ if(n===3)b=`<div class="note">🔒 ఈ వివరాలు Admin మాత్రమే తర్వాత చూడగలరు · Admin-only view</div>
+  <div class="lbl">మొత్తం ఆర్థిక స్థితి · Overall status</div>${chips('finStatus',[['low','తక్కువ · Low'],['mid','మధ్యస్థ · Middle'],['good','మంచి · Good'],['high','ఎక్కువ · High']],s.finStatus)}
+  <div class="lbl">ఇల్లు · House</div>${chips('house',[['pakka','స్వంత పక్కా'],['kachha','స్వంత కచ్చా'],['rent','అద్దె']],s.house)}
+  <div class="lbl">ఆస్తులు · Assets</div>${chips('assets',[['car','కారు'],['tractor','ట్రాక్టర్'],['bike','బైక్'],['auto','ఆటో'],['harv','యంత్రాలు']],s.assets,true)}
+  <div class="lbl">అప్పులు · Loans</div>${chips('loans',[['private','ప్రైవేట్ వడ్డీ · Private lender'],['bank','బ్యాంక్ లోన్ · Bank'],['shg','SHG'],['none','లేవు · None']],s.loans,true)}
+  <div class="lbl">వ్యవసాయ అభివృద్ధి లోన్ కావాలా? · Need agri development loan</div>${chips('needLoan',YMN,s.needLoan)}
+  <div class="row">${fld('విత్తనం ఎక్కడ కొంటారు · Seed source','seedSrc',s.seedSrc)}${fld('ఎరువు ఖర్చు / సీజన్ (₹)','fertCost',s.fertCost,'number')}</div>
+  ${fld('పంట ఎక్కడ అమ్ముతారు · Where crop is sold','sellWhere',s.sellWhere)}`;
+ if(n===4)b=`<div class="lbl">సాంకేతిక వ్యవసాయ జ్ఞానం ఉందా? · Technical farm knowledge</div>${chips('knowledge',[['high','ఎక్కువ · Good'],['some','కొంత · Some'],['none','లేదు · None']],s.knowledge)}
+  ${INTS.map(([k,l])=>`<div class="card" style="padding:10px;box-shadow:none;border:1px solid var(--line)"><b style="font-size:14px">${l}</b>${chips('int_'+k,YMN,(s.ints||{})[k])}</div>`).join('')}
+  <div class="row">${fld('ఆవులు · Cows','cows',s.cows,'number','min="0"')}${fld('గేదెలు · Buffaloes','buff',s.buff,'number','min="0"')}${fld('మేకలు/గొర్రెలు','goats',s.goats,'number','min="0"')}${fld('కోళ్లు','hens',s.hens,'number','min="0"')}${fld('పాలు / రోజు (L)','milk',s.milk,'number','min="0"')}</div>`;
+ if(n===5)b=`<div class="lbl">యంత్రాలతో కూలీ తగ్గించాలనుకుంటున్నారా? · Reduce labour with machines</div>${chips('mech',YMN,s.mech)}
+  <div class="lbl">అవసరాలు · Needs</div>${chips('needs',EQUIP.slice(0,5).concat([EQUIP[7],EQUIP[9]]).map(e=>[e[0],e[1]+' '+e[2]]),s.needs,true)}
+  <div class="lbl">నీటి నిర్వహణ · Water management</div>${chips('waterTech',[['drip','💧 డ్రిప్ (కంపెనీ ఇన్‌స్టాల్)'],['fertig','ఫర్టిగేషన్ – పంపు ద్వారా ఎరువు'],['rwh','వర్షపు నీటి సంరక్షణ']],s.waterTech,true)}
+  <a class="btn gold blk" href="#catalog">🛠 పరికరాల కేటలాగ్ చూపించు · Show catalogue</a>`;
+ if(n===6)b=`<div class="note">ప్రతి అంశం రైతుకు వివరించి, వారి జవాబు నమోదు చేయండి.</div>${OFFERS.map(([k,l])=>`<div class="card" style="padding:10px;box-shadow:none;border:1px solid var(--line)"><b style="font-size:14px">${l}</b>${chips('off_'+k,YMN,(s.offers||{})[k])}</div>`).join('')}`;
+ if(n===7)b=`<label class="btn ol blk" for="fphoto">📷 రైతు / పొలం ఫోటో · Photo</label><input id="fphoto" type="file" accept="image/*" capture="environment" class="hide">
+  ${s.photo?`<img class="thumb" src="${s.photo}" alt="Farmer photo">`:''}
+  <button class="btn ol blk" data-act="farmgps">📍 పొలం GPS తీసుకో · Get farm GPS</button>
+  <div class="lbl" id="farmGeo">${s.gps?`📍 ${s.gps.lat.toFixed(5)}, ${s.gps.lng.toFixed(5)} (± ${Math.round(s.gps.acc)} m)`:'GPS ఇంకా తీసుకోలేదు'}</div>
+  <div class="row">${fld('లేదా Latitude','glat',s.gps?.lat,'number','step="any"')}${fld('Longitude','glng',s.gps?.lng,'number','step="any"')}</div>`;
+ if(n===8)b=`<div class="lbl">కంపెనీ వివరాలు పూర్తిగా అర్థమయ్యాయా? · Understood company details</div>${chips('understood',[['yes','అవును'],['some','కొంత'],['no','లేదు']],s.understood)}
+  <div class="lbl">Agriloft Harvest తో కలిసి పనిచేయాలనుకుంటున్నారా? · Collaborate</div>${chips('collab',YMN,s.collab)}
+  <div class="lbl">Green Valley ప్లాట్ పై ఆసక్తి ఉందా? · Plot interest</div>${chips('gvInt',[['yes','అవును · Yes'],['no','లేదు · No']],s.gvInt,false,true)}
+  ${fld('గమనికలు · Notes','notes',s.notes)}
+  <button class="btn blk" data-act="savesurvey">💾 సర్వే సేవ్ చేయి · Save</button>`;
+ return `${bar('రైతు సర్వే · '+esc(vil.name||''),`దశ ${n} / 8 · ${STEPS[n-1]}`,{back:'survey-exit'})}<main>
+ <div class="prog"><div style="width:${n/8*100}%"></div></div>
+ <form class="card" id="svF" onsubmit="return false">${b}</form>
+ <div class="row">${n>1?'<button class="btn ol" style="flex:1" data-act="prev">‹ వెనుకకు</button>':''}${n<8?'<button class="btn" style="flex:2" data-act="next">తదుపరి · Next ›</button>':''}</div>
+</main>`};
+
+function collect(){const s=sv();const f=$('#svF');if(!f)return;
+ f.querySelectorAll('input[type=text],input[type=tel],input[type=number]').forEach(i=>{if(i.disabled||!i.name)return;if(i.name==='glat'||i.name==='glng')return;s[i.name]=i.value});
+ const radios={},checks={};f.querySelectorAll('input[type=radio]').forEach(i=>{if(i.checked)radios[i.name]=i.value;else if(!(i.name in radios))radios[i.name]=radios[i.name]});f.querySelectorAll('input[type=checkbox]').forEach(i=>{(checks[i.name]=checks[i.name]||[]);if(i.checked)checks[i.name].push(i.value)});
+ for(const [k,v] of Object.entries(radios)){if(v===undefined)continue;if(k.startsWith('int_')){(s.ints=s.ints||{})[k.slice(4)]=v}else if(k.startsWith('off_')){(s.offers=s.offers||{})[k.slice(4)]=v}else s[k]=v}
+ for(const [k,v] of Object.entries(checks))s[k]=v;
+ f.querySelectorAll('[data-crop]').forEach(x=>{s.crops[+x.dataset.crop].name=x.value});f.querySelectorAll('[data-cac]').forEach(x=>{s.crops[+x.dataset.cac].ac=x.value});
+ const la=$('#glat'),ln=$('#glng');if(la&&ln&&la.value&&ln.value)s.gps={lat:+la.value,lng:+ln.value,acc:s.gps?.acc||0};
+ try{localStorage.setItem(K+'_draft',JSON.stringify(s))}catch(e){}}
+function validStep(){const s=sv();if(S.step===1){if(!s.head?.trim())return 'కుటుంబ పెద్ద పేరు ఇవ్వండి';if(s.phone&&!/^\d{10}$/.test(s.phone))return 'ఫోన్ నంబర్ 10 అంకెలు ఉండాలి'}
+ if(S.step===2){const used=(s.crops||[]).reduce((a,c)=>a+(+c.ac||0),0);if(+s.acres&&used>+s.acres)return 'పంట ఎకరాలు మొత్తం భూమి కంటే ఎక్కువ ఉండకూడదు'}return ''}
+
+function farmerMsg(f){const st=DB.settings,so=st.social;const lines=[`*${st.company}* 🌾`,`నమస్తే ${f.head} గారు,`,'',`మా సేవలు:`,'• నాణ్యమైన కొత్త విత్తన రకాలు + బైబ్యాక్ ఒప్పందం','• విత్తనం + ఎరువు సరఫరా, సాగులో శిక్షణ','• పంట వ్యాధికి ఫీల్డ్ ఆఫీసర్ / సైంటిస్ట్ విజిట్','• బయో వ్యవసాయం – వర్మీకంపోస్ట్, బయోచార్ (మీరే తయారు చేయడం నేర్పిస్తాం)','• డ్రిప్ (కంపెనీ ఇన్‌స్టాల్), ఫర్టిగేషన్, సోలార్ పంప్, EV ట్రాక్టర్, డ్రోన్','• డైరీ, మేకలు, నాటుకోడి, ఫుడ్ ప్రాసెసింగ్ అవకాశాలు'];
+ const fl=st.farmerLink||(location.href.split('#')[0]+'#farmer');lines.push('',`📱 రైతు యాప్: ${fl}`);
+ const soc=[['YouTube',so.youtube],['Instagram',so.instagram],['Facebook',so.facebook],['LinkedIn',so.linkedin]].filter(x=>x[1]);if(soc.length)lines.push(...soc.map(([n,u])=>`▶ ${n}: ${u}`));
+ lines.push('',`– ${uname(f.by)}, Field Officer`);return lines.join('\n')}
+
+V.done=(id)=>{const f=DB.farmers.find(x=>x.id===id);if(!f)return V.home();return `${bar('సర్వే సేవ్ అయింది ✓',esc(f.head),{back:'home'})}<main>
+ <div class="ok">✅ ${esc(f.head)} గారి సర్వే సేవ్ అయింది.</div>
+ ${f.gvInt==='yes'&&!f.leadId?`<button class="btn gold blk" data-act="toreal" data-id="${f.id}">🏡 Move to Real Estate · Green Valley లీడ్ చేయి</button>`:''}${f.leadId?'<div class="tag g">🏡 Green Valley లీడ్ సృష్టించబడింది</div>':''}
+ <div class="card"><h3>రైతుకు WhatsApp సందేశం</h3><div class="wab">${esc(farmerMsg(f))}</div>
+ ${f.phone?`<a class="btn wa blk" href="${wa(f.phone,farmerMsg(f))}" target="_blank" rel="noopener">📲 రైతుకు WhatsApp పంపు</a>`:'<div class="note">ఫోన్ నంబర్ లేదు.</div>'}</div>
+ <a class="btn ol blk" href="#gp-${f.gp}">+ ఇంకో సర్వే · Next survey</a></main>`};
+
+V.catalog=()=>`${bar('పరికరాల కేటలాగ్','Equipment Catalogue',{gold:true,back:S.survey?'survey':'home'})}<main>
+ <div class="note">రైతుకు చూపించి, కావాల్సినవి టిక్ చేసి WhatsApp లో పంపండి.</div>
+ <div class="eqg">${EQUIP.map(([k,i,t,e,d])=>`<button class="eq ${S.catSel.has(k)?'on':''}" data-act="eq" data-k="${k}" style="text-align:left;cursor:pointer;font:inherit"><div class="pic">${i}</div><b>${t}</b><p>${e}<br>${d}</p><span class="tag ${S.catSel.has(k)?'g':''}">${S.catSel.has(k)?'✓ ఎంచుకున్నారు':'+ ఎంచుకో'}</span></button>`).join('')}</div>
+ ${fld('రైతు ఫోన్ · Farmer phone','catPhone',S.survey?.phone||'','tel','inputmode="numeric"')}
+ <button class="btn wa blk" data-act="sendcat">📲 ఎంచుకున్నవి రైతుకు WhatsApp (${S.catSel.size})</button></main>${S.survey?'':nav('catalog')}`;
+
+V.myfarmers=()=>{const fs=myFarmers().slice().reverse();return `${bar(isAdmin()?'అందరు రైతులు':'నా రైతులు',fs.length+' సర్వేలు',{back:isAdmin()?'admin':'home'})}<main>
+ <input id="fq" type="search" placeholder="🔍 పేరు / గ్రామం / ఫోన్ వెతకండి" value="${esc(S.fq||'')}">
+ <div id="flist" style="display:grid;gap:8px">${farmerRows(fs)}</div></main>${nav(isAdmin()?'farmers':'home')}`};
+function farmerRows(fs){const q=(S.fq||'').toLowerCase();const vn=id=>(DB.villages.find(v=>v.id===id)||{}).name||'';const r=fs.filter(f=>!q||[f.head,f.phone,vn(f.village),f.mandal].join(' ').toLowerCase().includes(q));return r.length?r.map(f=>`<a class="li" href="#f-${f.id}"><span><b>${esc(f.head)}</b><i>${esc(vn(f.village))} · ${esc(f.mandal)} · ${esc(f.acres||0)} ఎ. · ${fmtT(f.at)}${isAdmin()?' · '+esc(uname(f.by)):''}</i></span>${f.leadId?'<span class="tag g">GV</span>':''}</a>`).join(''):'<div class="card">రికార్డులు లేవు.</div>'}
+
+V.farmer1=(id)=>{const f=DB.farmers.find(x=>x.id===id);if(!f||(!isAdmin()&&f.by!==ME.id))return V.home();const vn=(DB.villages.find(v=>v.id===f.village)||{}).name;const lab=(arr,k)=>(arr.find(a=>a[0]===k)||[,k||'—'])[1];const L=a=>(a||[]).join(', ')||'—';
+ return `${bar(esc(f.head),esc(vn||'')+' · '+esc(f.mandal),{back:isAdmin()?'farmers':'myfarmers'})}<main>
+ ${f.photo?`<img class="thumb" data-photo="${esc(f.photo)}" alt="Farmer photo" style="background:var(--lg);min-height:120px">`:''}
+ <div class="card"><h3>కుటుంబం</h3><div>📞 ${esc(f.phone||'—')} · సభ్యులు ${esc(f.members||'—')} · వ్యవసాయంలో ${esc(f.farmWorkers||'—')}</div><div>పిల్లలు: చదువు ${esc(f.kidsStudy||0)}, ఉద్యోగం ${esc(f.kidsWork||0)} (${esc(L(f.jobType))}) · ${esc(f.kidsDetail||'')}</div><div>ఇంకా చదివించాలని: ${esc(lab(YMN,f.eduPlan))}</div></div>
+ <div class="card"><h3>భూమి & పంటలు</h3><div>${esc(f.acres||0)} ఎకరాలు · ${esc(f.tenure||'—')} · ${esc(L(f.water))}</div><div>${(f.crops||[]).map(c=>esc(c.name.split(' · ')[0])+' '+esc(c.ac)).join(' · ')||'—'}</div></div>
+ ${isAdmin()?`<div class="card" style="border:1.5px dashed var(--gold)"><h3>🔒 ఆర్థిక స్థితి (Admin only)</h3><div>స్థితి: ${esc(f.finStatus||'—')} · ఇల్లు: ${esc(f.house||'—')} · ఆస్తులు: ${esc(L(f.assets))}</div><div>అప్పులు: ${esc(L(f.loans))} · అభివృద్ధి లోన్: ${esc(lab(YMN,f.needLoan))}</div><div>విత్తనం: ${esc(f.seedSrc||'—')} · ఎరువు ఖర్చు: ${money(f.fertCost)} · అమ్మకం: ${esc(f.sellWhere||'—')}</div></div>`:'<div class="note">🔒 ఆర్థిక వివరాలు Admin మాత్రమే చూడగలరు.</div>'}
+ <div class="card"><h3>ఆసక్తులు</h3><div>${INTS.map(([k,l])=>`${l.split(' · ')[0]}: <b>${esc(lab(YMN,(f.ints||{})[k]).split(' · ')[0])}</b>`).join('<br>')}</div><div>పశువులు: ఆవులు ${esc(f.cows||0)}, గేదెలు ${esc(f.buff||0)}, మేకలు ${esc(f.goats||0)}, కోళ్లు ${esc(f.hens||0)} · పాలు ${esc(f.milk||0)} L</div></div>
+ <div class="card"><h3>యంత్రాలు & ఆఫర్</h3><div>అవసరాలు: ${esc((f.needs||[]).map(k=>(EQUIP.find(e=>e[0]===k)||[])[2]).join(', ')||'—')} · ${esc(L(f.waterTech))}</div><div>${OFFERS.map(([k,l])=>`${l.split(' · ')[0]}: <b>${esc(lab(YMN,(f.offers||{})[k]).split(' · ')[0])}</b>`).join('<br>')}</div></div>
+ ${f.gps?`<a class="btn ol blk" href="https://www.google.com/maps?q=${f.gps.lat},${f.gps.lng}" target="_blank" rel="noopener">📍 పొలం మ్యాప్‌లో చూడండి</a>`:''}
+ ${f.phone?`<a class="btn wa blk" href="${wa(f.phone,farmerMsg(f))}" target="_blank" rel="noopener">📲 కంపెనీ వివరాలు WhatsApp</a>`:''}
+ ${!f.leadId?`<button class="btn gold blk" data-act="toreal" data-id="${f.id}">🏡 Move to Real Estate</button>`:''}</main>`};
+
+/* ---- Green Valley ---- */
+V.gv=()=>{const ls=myLeads().slice().reverse();const fl=S.gvf||'all';const t=today();const r=ls.filter(l=>fl==='all'||(fl==='visit'&&l.visit===t)||(fl==='follow'&&l.follow&&l.follow<=t)||(fl==='booked'&&l.booking?.amount));
+ return `${bar('Green Valley లీడ్స్','ప్లాట్ లీడ్స్ · Real-estate',{gold:true,back:isAdmin()?'admin':'home'})}<main>
+ <div class="chips gch">${[['all','అన్నీ '+ls.length],['visit','ఈరోజు సైట్ విజిట్'],['follow','ఫాలో-అప్ ఈరోజు/పాతవి'],['booked','బుకింగ్ అయినవి']].map(([k,l])=>`<label class="ch"><input type="radio" name="gvf" value="${k}" ${fl===k?'checked':''}><span>${l}</span></label>`).join('')}</div>
+ ${r.length?r.map(l=>`<a class="li" href="#lead-${l.id}"><span><b>${esc(l.name)}</b><i>${esc(l.village||'')} · ${esc(l.job||'')}${l.visit?' · 📅 '+esc(l.visit):''}${isAdmin()?' · '+esc(uname(l.by)):''}</i></span><span class="tag g">${esc(l.status||'New')}</span></a>`).join(''):'<div class="card">లీడ్స్ లేవు.</div>'}
+ <button class="btn gold blk" data-act="newlead">+ కొత్త లీడ్ · New lead</button></main>${nav('gv')}`};
+
+V.lead=(id)=>{const l=id==='new'?{id:'new',name:'',phone:'',village:'',job:'',fin:'',status:'New',visit:'',follow:'',booking:{}}:DB.leads.find(x=>x.id===id);if(!l||(!isAdmin()&&l.by!==ME.id&&id!=='new'))return V.gv();const b=l.booking||{};
+ const msg=k=>{const nm=l.name;if(k==='visit')return `నమస్తే ${nm} గారు, Green Valley (Golet, Asifabad) ఓపెన్ ప్లాట్స్ సైట్ విజిట్ ${l.visit||'త్వరలో'} న ఏర్పాటు చేశాం. మీకు అనుకూలమేనా? – ${ME.name}, Omkara Groups`;if(k==='res')return `నమస్తే ${nm} గారు, మీ Green Valley సైట్ విజిట్ ను మళ్ళీ షెడ్యూల్ చేద్దాం. మీకు ఏ రోజు, ఏ సమయం అనుకూలం? – ${ME.name}`;return `నమస్తే ${nm} గారు, Green Valley ప్లాట్స్ గురించి మీ నిర్ణయం ఏమైనా తీసుకున్నారా? ఏమైనా సందేహాలుంటే చెప్పండి. – ${ME.name}, Omkara Groups`};
+ return `${bar(id==='new'?'కొత్త లీడ్':esc(l.name),'Green Valley customer',{gold:true,back:'gv'})}<main>
+ <form class="card" id="leadF" onsubmit="return false">
+ ${fld('పేరు · Name *','name',l.name)}<div class="row">${fld('ఫోన్ · Phone *','phone',l.phone,'tel','inputmode="numeric" maxlength="10"')}${fld('గ్రామం · Village','village',l.village)}</div>
+ <div class="row">${fld('వృత్తి · Profession','job',l.job)}<div class="f"><label class="lbl" for="fin">ఆర్థిక స్థితి</label><select id="fin" name="fin">${['','తక్కువ','మధ్యస్థ','మంచి','ఎక్కువ'].map(x=>`<option ${x===l.fin?'selected':''}>${x}</option>`).join('')}</select></div></div>
+ <div class="f"><label class="lbl" for="status">స్థితి · Status</label><select id="status" name="status">${['New','Hot','Warm','Cold','Site visit done','Booked','Registered','Not interested'].map(x=>`<option ${x===l.status?'selected':''}>${x}</option>`).join('')}</select></div>
+ <div class="row">${fld('సైట్ విజిట్ తేదీ · Site visit','visit',l.visit,'date')}${fld('ఫాలో-అప్ తేదీ · Follow-up','follow',l.follow,'date')}</div>
+ <h3 style="color:var(--gold)">ప్లాట్ బుకింగ్ · Booking</h3>
+ <div class="row">${fld('ప్లాట్ నం. · Plot no','plot',b.plot)}${fld('సైజు (sq yd)','size',b.size,'number')}</div>
+ <div class="row">${fld('బుకింగ్ మొత్తం (₹)','amount',b.amount,'number')}${fld('అడ్వాన్స్ (₹)','advance',b.advance,'number')}</div>
+ <div class="row">${fld('అగ్రిమెంట్ తేదీ','agr',b.agr,'date')}${fld('రిజిస్ట్రేషన్ తేదీ (బ్యాలెన్స్)','reg',b.reg,'date')}</div>
+ ${fld('గమనికలు · Notes','lnotes',l.lnotes)}
+ <button class="btn gold blk" data-act="savelead" data-id="${l.id}">💾 సేవ్ · Save</button></form>
+ ${id!=='new'&&l.phone?`<div class="card"><h3>WhatsApp – ఒక్క క్లిక్</h3><a class="btn wa blk" target="_blank" rel="noopener" href="${wa(l.phone,msg('visit'))}">📲 సైట్ విజిట్ షెడ్యూల్</a><div class="row"><a class="btn wa" style="flex:1" target="_blank" rel="noopener" href="${wa(l.phone,msg('res'))}">రీషెడ్యూల్</a><a class="btn wa" style="flex:1" target="_blank" rel="noopener" href="${wa(l.phone,msg('fu'))}">ఫాలో-అప్</a></div></div>`:''}
+ ${l.farmer?`<a class="btn ol blk" href="#f-${l.farmer}">🌾 రైతు సర్వే చూడండి</a>`:''}</main>`};
+
+/* ---- Admin ---- */
+V.admin=()=>{const offs=DB.users.filter(u=>u.role==='officer');const t=today();const att=offs.filter(u=>checkedIn(u.id)).length;return `${bar('Admin డాష్‌బోర్డ్','TBR – అందరి డేటా',{right:'<button class="ib" data-act="logout">⎋</button>'})}<main>
+ <div class="stats"><div class="st"><b>${att}/${offs.length}</b><span>ఈరోజు హాజరు</span></div><div class="st"><b>${DB.farmers.filter(f=>day(f.at)===t).length}</b><span>ఈరోజు సర్వేలు</span></div><div class="st"><b>${DB.farmers.length}</b><span>మొత్తం రైతులు</span></div><div class="st"><b style="color:var(--gold)">${DB.leads.length}</b><span>GV లీడ్స్</span></div><div class="st"><b>${DB.regs.length}</b><span>రైతు యాప్ నమోదులు</span></div></div>
+ ${DB.resets.filter(r=>!r.done).map(r=>`<div class="note">🔑 పాస్‌వర్డ్ రీసెట్ రిక్వెస్ట్: <b>${esc(r.uid)}</b> (${fmtT(r.at)}) <a class="lnk" href="#officers">ఆఫీసర్లలో రీసెట్ చేయండి</a></div>`).join('')}
+ <div class="card"><h2>ఈరోజు ఆఫీసర్లు</h2>${offs.length?offs.map(u=>{const c=checkedIn(u.id);return `<a class="li" href="#off-${u.id}" style="box-shadow:none;border:1px solid var(--line)"><span><b>${esc(u.name)}</b><i>${esc(u.mandal||'—')} · ${c?'✅ '+(fmtT(c.at).split(', ')[1]||''):'⏳ not in'}</i></span><b>${DB.farmers.filter(f=>f.by===u.id&&day(f.at)===t).length}</b></a>`}).join(''):'ఇంకా ఆఫీసర్లు లేరు.'}</div>
+ ${DB.regs.length?`<div class="card"><h2>రైతు యాప్ నమోదులు</h2>${DB.regs.slice().reverse().slice(0,10).map(r=>`<div class="li" style="box-shadow:none;border:1px solid var(--line)"><span><b>${esc(r.name)}</b><i>${esc(r.village)} · ${esc(r.mandal)} · ${esc(r.acres)} ఎ. · ${esc((r.needs||[]).join(', '))}</i></span>${r.phone?`<a class="btn wa sm" href="${wa(r.phone,'నమస్తే '+r.name+' గారు, Agriloft Harvest లో నమోదు చేసుకున్నందుకు ధన్యవాదాలు. మా ఫీల్డ్ ఆఫీసర్ త్వరలో కలుస్తారు.')}" target="_blank" rel="noopener">WA</a>`:''}</div>`).join('')}</div>`:''}
+ <div class="card"><h2>మండలం వారీ GP / గ్రామాలు</h2><select id="admM">${MANDALS.map(m=>`<option ${m===S.adminMandal?'selected':''}>${m}</option>`).join('')}</select><button class="btn ol blk" data-act="viewmandal">మండలం చూడండి</button></div>
+</main>${nav('admin')}`};
+
+V.officers=()=>`${bar('ఆఫీసర్లు','Officers',{back:'admin'})}<main>
+ ${DB.users.filter(u=>u.role==='officer').map(u=>`<a class="li" href="#off-${u.id}"><span><b>${esc(u.name)}</b><i>${esc(u.uid)} · ${esc(u.mandal||'—')} · ${esc(u.mobile||'')}</i></span>›</a>`).join('')}
+ <a class="btn blk" href="#off-new">+ ఆఫీసర్ జోడించు · Add officer</a></main>${nav('officers')}`;
+
+V.off=(id)=>{const u=id==='new'?{id:'new',name:'',mobile:'',email:'',uid:'',mandal:''}:DB.users.find(x=>x.id===id);if(!u)return V.officers();const npw=(S.lastPw||{})[u.uid]||'';const req=DB.resets.find(r=>!r.done&&r.uid===u.uid);
+ return `${bar(id==='new'?'కొత్త ఆఫీసర్':esc(u.name),'Add / edit officer',{back:'officers'})}<main>
+ ${req?'<div class="note">🔑 ఈ ఆఫీసర్ పాస్‌వర్డ్ రీసెట్ అడిగారు. కొత్త పాస్‌వర్డ్ పెట్టి సేవ్ చేసి WhatsApp పంపండి.</div>':''}
+ <form class="card" id="offF" onsubmit="return false">
+ ${fld('పేరు · Name *','oname',u.name)}${fld('మొబైల్ · Mobile *','omob',u.mobile,'tel','inputmode="numeric" maxlength="10"')}${fld('ఈమెయిల్ · Email','oemail',u.email,'email')}
+ <div class="row">${fld('యూజర్ ID *','ouid',u.uid,'text',`autocapitalize="none" ${id==='new'?'':'readonly'}`)}${fld(id==='new'?'పాస్‌వర్డ్ * (కనీసం 6)':'కొత్త పాస్‌వర్డ్ (రీసెట్ కోసం మాత్రమే)','opw','','text','autocomplete="off"')}</div>
+ <div class="f"><label class="lbl" for="omand">పని ప్రాంతం · Work location (మండలం) *</label><select id="omand">${['',...MANDALS].map(m=>`<option ${m===u.mandal?'selected':''}>${m}</option>`).join('')}</select></div>
+ <button class="btn blk" data-act="saveoff" data-id="${u.id}">💾 సేవ్ · Save</button></form>
+ ${id!=='new'&&u.mobile?`<a class="btn wa blk" target="_blank" rel="noopener" href="${wa(u.mobile,`నమస్తే ${u.name} గారు,\nAgriloft Harvest + Green Valley CRM లాగిన్ వివరాలు:\nయూజర్ ID: ${u.uid}\n${npw?'పాస్‌వర్డ్: '+npw+'\n':''}మండలం: ${u.mandal}\nయాప్: ${location.href.split('#')[0]}\n– TBR (Admin)`)}">📲 లాగిన్ వివరాలు WhatsApp కి పంపు${npw?'':' (పాస్‌వర్డ్ లేకుండా)'}</a>`:''}
+ ${id!=='new'?`<div class="card"><h3>ఈ ఆఫీసర్ డేటా</h3><div>సర్వేలు: ${DB.farmers.filter(f=>f.by===u.id).length} · GV లీడ్స్: ${DB.leads.filter(l=>l.by===u.id).length}</div>
+ ${DB.attendance.filter(a=>a.user===u.id).slice(-5).reverse().map(a=>`<div class="li" style="box-shadow:none;border:1px solid var(--line)"><span><b>${fmtT(a.at)}</b><i>${a.lat?`📍 ${a.lat.toFixed(4)}, ${a.lng.toFixed(4)}`:'GPS లేదు'}</i></span>${a.photo?`<img data-photo="${esc(a.photo)}" alt="selfie" style="width:48px;height:48px;object-fit:cover;border-radius:8px;background:var(--lg)">`:''}</div>`).join('')||'<i>హాజరు రికార్డులు లేవు</i>'}
+ ${u.blocked?'<span class="tag r">నిలిపివేయబడింది · Blocked</span>':''}<button class="btn red sm" data-act="deloff" data-id="${u.id}" data-b="${u.blocked?0:1}">${u.blocked?'మళ్ళీ అనుమతించు · Unblock':'ఆఫీసర్‌ను నిలిపివేయి · Block'}</button></div>`:''}</main>`};
+
+V.settings=()=>{const s=DB.settings;return `${bar('సెట్టింగ్స్','Settings',{back:'admin'})}<main>
+ <form class="card" id="setF" onsubmit="return false"><h2>Admin & కంపెనీ</h2>
+ ${fld('Admin WhatsApp నంబర్ (పాస్‌వర్డ్ రీసెట్ కోసం)','sap',s.adminPhone,'tel','inputmode="numeric"')}
+ 
+ ${fld('కంపెనీ పేరు','sco',s.company)}
+ ${fld('రైతు యాప్ లింక్ (ఖాళీగా ఉంటే ఈ యాప్ లోని #farmer)','sfl',s.farmerLink,'url')}
+ <h3>సోషల్ మీడియా లింకులు</h3>${fld('YouTube','syt',s.social.youtube,'url')}${fld('Instagram','sig',s.social.instagram,'url')}${fld('Facebook','sfb',s.social.facebook,'url')}${fld('LinkedIn','sli',s.social.linkedin,'url')}
+ <button class="btn blk" data-act="saveset">💾 సేవ్</button></form>
+ <div class="card"><h2>డేటా బ్యాకప్</h2><button class="btn ol blk" data-act="reload">🔄 తాజా డేటా లోడ్ · Refresh</button><p style="margin:0;font-size:14px">డేటా Supabase లో ఉంది. అదనపు కాపీ కావాలంటే ఇక్కడ కాపీ చేసుకోండి.</p><button class="btn ol blk" data-act="backup">📋 బ్యాకప్ కాపీ · Copy backup (JSON)</button></div>
+</main>${nav('settings')}`};
+
+/* ---- Farmer app (public) ---- */
+V.farmer=()=>{const so=DB.settings.social;return `<header class="bar"><h1>🌾 ${esc(DB.settings.company)}<small>రైతుతో కలిసి ఎదుగుదాం · Growing together with farmers</small></h1>${ME?'':'<a class="ib" href="#login" style="display:grid;place-items:center;text-decoration:none">Login</a>'}</header><main>
+ <div class="hero"><h2>మీ పొలం – మా బాధ్యత</h2><p style="margin:6px 0 0;opacity:.9">నాణ్యమైన విత్తనం నుంచి పంట కొనుగోలు వరకు, ప్రతి దశలో మీతో ఉంటాం.</p></div>
+ <div class="eqg">${[['🌱','నాణ్యమైన విత్తనాలు','కొత్త మెరుగైన రకాలు'],['🤝','బైబ్యాక్','పంటను మేమే కొంటాం'],['♻️','బయో వ్యవసాయం','వర్మీకంపోస్ట్, బయోచార్'],['🚜','యంత్రాలు','EV ట్రాక్టర్, డ్రోన్, సోలార్ పంప్'],['💧','డ్రిప్ & ఫర్టిగేషన్','కంపెనీ ఇన్‌స్టాల్'],['🎓','శిక్షణ','సైంటిస్ట్ విజిట్, సలహా']].map(([i,t,d])=>`<div class="eq"><div class="pic">${i}</div><b>${t}</b><p>${d}</p></div>`).join('')}</div>
+ <form class="card" id="regF" onsubmit="return false"><h2>📝 నమోదు చేసుకోండి · Register</h2>
+ ${fld('పేరు · Name *','rname','')}<div class="row">${fld('ఫోన్ · Phone *','rphone','','tel','inputmode="numeric" maxlength="10"')}${fld('మొత్తం ఎకరాలు','racres','','number')}</div>
+ <div class="row">${fld('గ్రామం · Village *','rvil','')}<div class="f"><label class="lbl" for="rman">మండలం</label><select id="rman">${MANDALS.map(m=>`<option>${m}</option>`).join('')}<option>ఇతర · Other</option></select></div></div>
+ <div class="lbl">మీకు ఏం కావాలి? · Needs</div>${chips('rneeds',[['seeds','విత్తనాలు'],['buyback','బైబ్యాక్'],['drip','డ్రిప్'],['solar','సోలార్ పంప్'],['loan','లోన్'],['bio','బయో ఎరువులు'],['machines','యంత్రాలు']],[],true)}
+ <button class="btn blk" data-act="reg">సబ్మిట్ · Submit</button><div id="regMsg"></div></form>
+ <div class="card"><h3>మమ్మల్ని ఫాలో అవ్వండి</h3><div class="chips">${[['▶ YouTube',so.youtube],['📸 Instagram',so.instagram],['👍 Facebook',so.facebook],['💼 LinkedIn',so.linkedin]].map(([n,u])=>u?`<a class="btn ol sm" href="${esc(u)}" target="_blank" rel="noopener">${n}</a>`:`<span class="tag">${n} – త్వరలో</span>`).join('')}</div></div>
+ <div class="note" style="font-size:12px">📲 ఫోన్‌లో యాప్ లాగా పెట్టుకోవడానికి: బ్రౌజర్ మెనూ → "Add to Home screen".</div></main>`};
+
+/* ================= router ================= */
+function route(){const h=(location.hash||'').slice(1);document.body.classList.toggle('wide',!!isAdmin());let html;
+ if(h==='farmer')html=V.farmer();
+ else if(!ME)html=h==='forgot'?V.forgot():V.login();
+ else if(!isAdmin()&&!checkedIn(ME.id)&&h!=='farmer')html=V.attend();
+ else if(h.startsWith('gp-'))html=V.gp(h.slice(3));
+ else if(h.startsWith('f-'))html=V.farmer1(h.slice(2));
+ else if(h.startsWith('done-'))html=V.done(h.slice(5));
+ else if(h.startsWith('lead-'))html=V.lead(h.slice(5));
+ else if(h.startsWith('off-')&&isAdmin())html=V.off(h.slice(4));
+ else if(h==='survey')html=V.survey();
+ else if(h==='farmers'&&isAdmin())html=V.myfarmers();
+ else if(['officers','settings','admin'].includes(h)&&isAdmin())html=V[h]();
+ else if(['mandal','gv','catalog','myfarmers'].includes(h))html=V[h]();
+ else html=isAdmin()?V.admin():V.home();
+ $('#app').innerHTML=html;window.scrollTo(0,0);after(h)}
+function go(h){if(location.hash==='#'+h)route();else location.hash=h}
+function after(h){syncTag();document.querySelectorAll('img[data-photo]').forEach(async im=>{im.src=await signed(im.dataset.photo)});if($('#geoBox'))getGeo(g=>{S.geo=g;$('#geoBox').textContent=g?`📍 ${g.lat.toFixed(5)}, ${g.lng.toFixed(5)} (± ${Math.round(g.acc)} m)`:'⚠️ లొకేషన్ రాలేదు – ఫోన్‌లో Location ఆన్ చేసి యాప్‌ను బ్రౌజర్‌లో తెరవండి'})}
+function getGeo(cb){try{if(!navigator.geolocation)return cb(null);navigator.geolocation.getCurrentPosition(p=>cb({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy}),()=>cb(null),{enableHighAccuracy:true,timeout:12000})}catch(e){cb(null)}}
+function shrink(file,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const m=640,sc=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=im.width*sc;c.height=im.height*sc;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.7))};im.src=r.result};r.readAsDataURL(file)}
+
+/* ================= events ================= */
+const busy=(el,on)=>{if(!el)return;if(on){el.dataset.t=el.textContent;el.disabled=true;el.textContent='⏳ …'}else{el.disabled=false;if(el.dataset.t)el.textContent=el.dataset.t}};
+const fail=e=>{console.error(e);toast(isNet(e)?'⚠️ ఇంటర్నెట్ లేదు – మళ్ళీ ప్రయత్నించండి':'⚠️ '+(e.message||e))};
+document.addEventListener('submit',async e=>{if(e.target.id!=='loginF')return;e.preventDefault();const u=$('#lid').value.trim().toLowerCase(),p=$('#lpw').value;const btn=e.target.querySelector('button[type=submit]');busy(btn,true);
+ try{const r=await sb.auth.signInWithPassword({email:u.includes('@')?u:`${u}@${CFG.DOMAIN}`,password:p});
+  if(r.error){busy(btn,false);$('#app').innerHTML=V.login(isNet(r.error)?'ఇంటర్నెట్ సమస్య – మళ్ళీ ప్రయత్నించండి':/banned/i.test(r.error.message)?'మీ ఖాతా నిలిపివేయబడింది – Admin ని సంప్రదించండి':'యూజర్ ID లేదా పాస్‌వర్డ్ తప్పు');return}
+  const pr=chk(await sb.from('profiles').select('*').eq('id',r.data.user.id).single());const me=mapU(pr);
+  if(me.blocked||(S.tab==='admin')!==(me.role==='admin')){await sb.auth.signOut();$('#app').innerHTML=V.login(me.blocked?'మీ ఖాతా నిలిపివేయబడింది':S.tab==='admin'?'ఇది Admin ఖాతా కాదు – User ట్యాబ్ ఎంచుకోండి':'ఇది Admin ఖాతా – Admin ట్యాబ్ ఎంచుకోండి');return}
+  try{const rem=JSON.parse(localStorage.getItem(K+'_rem')||'{}');if($('#lrem').checked)rem[S.tab]={u,p};else delete rem[S.tab];localStorage.setItem(K+'_rem',JSON.stringify(rem))}catch(e){}
+  ME=me;$('#app').innerHTML='<div class="login"><div class="card" style="text-align:center">⏳ డేటా లోడ్ అవుతోంది…</div></div>';await loadAll();flush();go(isAdmin()?'admin':'home')
+ }catch(err){busy(btn,false);$('#app').innerHTML=V.login('లాగిన్ కాలేదు: '+(isNet(err)?'ఇంటర్నెట్ సమస్య':err.message))}});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='selfie'&&t.files[0])shrink(t.files[0],d=>{S.selfie=d;const p=$('#selfPrev');p.src=d;p.classList.remove('hide')});
+ if(t.id==='fphoto'&&t.files[0]){collect();shrink(t.files[0],d=>{sv().photo=d;$('#app').innerHTML=V.survey()})}
+ if(t.name==='gvf'){S.gvf=t.value;route()}
+ if(t.closest&&t.closest('#svF')&&S.step===2&&(t.dataset.cac!==undefined||t.name==='acres')){collect();const s=sv(),tot=+s.acres||0,used=s.crops.reduce((a,c)=>a+(+c.ac||0),0);const b=$('#acreChk');b.className=used>tot&&tot?'err':'ok';b.textContent=used>tot&&tot?`⚠️ పంట ఎకరాలు (${used}) మొత్తం భూమి (${tot}) కంటే ఎక్కువ`:`✓ ${used} / ${tot} ఎకరాలు`}});
+document.addEventListener('input',e=>{if(e.target.id==='fq'){S.fq=e.target.value;const l=$('#flist');if(l)l.innerHTML=farmerRows(myFarmers().slice().reverse())}});
+document.addEventListener('click',async e=>{const el=e.target.closest('[data-tab],[data-go],[data-act]');if(!el)return;
+ if(el.dataset.tab){S.tab=el.dataset.tab;$('#app').innerHTML=V.login();return}
+ if(el.dataset.go){if(el.dataset.go==='survey-exit'){collect();S.survey=null;go('mandal')}else go(el.dataset.go);return}
+ const a=el.dataset.act,v=x=>($(x)||{}).value?.trim()||'';
+ const queuedMsg=r=>toast(r==='queued'?'📴 ఇంటర్నెట్ లేదు – ఫోన్‌లో సేవ్ అయింది, ఇంటర్నెట్ వచ్చాక ఆటోగా అప్‌లోడ్ అవుతుంది':'✅ సేవ్ అయింది');
+ try{
+ if(a==='logout'){await sb.auth.signOut().catch(()=>{});ME=null;DB=blank();try{localStorage.removeItem(K+'_cache')}catch(e){}await loadSettings();go('login')}
+ if(a==='forgot'){const id=v('#fid').toLowerCase();if(!id)return toast('యూజర్ ID ఇవ్వండి');busy(el,true);try{chk(await sb.from('agl_resets').insert({login_id:id}))}catch(err){}busy(el,false);if(DB.settings.adminPhone)window.open(wa(DB.settings.adminPhone,`పాస్‌వర్డ్ రీసెట్ రిక్వెస్ట్\nUser ID: ${id}\nదయచేసి కొత్త పాస్‌వర్డ్ పెట్టి పంపండి.`),'_blank');toast('రిక్వెస్ట్ Admin కి పంపబడింది')}
+ if(a==='checkin'){if(!S.selfie)return toast('ముందు సెల్ఫీ తీయండి');busy(el,true);const row={id:uid(),user_id:ME.id,at:new Date().toISOString(),lat:S.geo?.lat??null,lng:S.geo?.lng??null,accuracy_m:S.geo?.acc??null};
+  const r=await exec({t:'ins',table:'agl_attendance',row,photo:{field:'photo_path',data:S.selfie,kind:'selfie'}});DB.attendance.push({user:ME.id,at:row.at,photo:S.selfie,lat:row.lat,lng:row.lng,acc:row.accuracy_m});save();S.selfie=null;queuedMsg(r);go('home')}
+ if(a==='addgp'){const n=v('#gpn');if(!n)return toast('GP పేరు ఇవ్వండి');if(DB.gps.some(g=>g.mandal===el.dataset.m&&g.name.toLowerCase()===n.toLowerCase()))return toast('ఈ GP ఇప్పటికే ఉంది');const row={id:uid(),mandal:el.dataset.m,name:n};busy(el,true);const r=await exec({t:'ins',table:'agl_gps',row});DB.gps.push({...row,by:ME.id});save();queuedMsg(r);route()}
+ if(a==='addvillage'){const n=v('#vn');if(!n)return toast('గ్రామం పేరు ఇవ్వండి');const row={id:uid(),gp_id:el.dataset.gp,name:n};busy(el,true);const r=await exec({t:'ins',table:'agl_villages',row});DB.villages.push({id:row.id,gp:row.gp_id,name:n});save();queuedMsg(r);route()}
+ if(a==='startsurvey'){const vil=DB.villages.find(x=>x.id===el.dataset.v),g=DB.gps.find(x=>x.id===vil.gp);S.survey={village:vil.id,gp:g.id,mandal:g.mandal,crops:[{name:CROPS[0],ac:''}],ints:{},offers:{}};S.step=1;go('survey')}
+ if(a==='next'){collect();const er=validStep();if(er)return toast(er);S.step++;$('#app').innerHTML=V.survey();scrollTo(0,0)}
+ if(a==='prev'){collect();S.step--;$('#app').innerHTML=V.survey();scrollTo(0,0)}
+ if(a==='addcrop'){collect();sv().crops.push({name:CROPS[0],ac:''});$('#app').innerHTML=V.survey()}
+ if(a==='delcrop'){collect();sv().crops.splice(+el.dataset.i,1);$('#app').innerHTML=V.survey()}
+ if(a==='farmgps'){collect();el.textContent='📍 తీసుకుంటున్నాం…';getGeo(g=>{if(g){sv().gps=g;$('#app').innerHTML=V.survey()}else{el.textContent='📍 పొలం GPS తీసుకో';toast('GPS రాలేదు – Lat/Long చేతితో ఇవ్వొచ్చు')}})}
+ if(a==='savesurvey'){collect();const s=sv();if(!s.head)return toast('దశ 1 లో పేరు ఇవ్వండి');busy(el,true);
+  const id=uid(),fin={},data={};for(const [k,val] of Object.entries(s)){if(['village','gp','mandal','head','phone','photo'].includes(k))continue;(FIN_KEYS.includes(k)?fin:data)[k]=val}
+  const row={id,created_by:ME.id,mandal:s.mandal,gp_id:s.gp,village_id:s.village,head:s.head,phone:s.phone||null,data};
+  const r=await exec({t:'ins',table:'agl_farmers',row,...(s.photo?{photo:{field:'photo_path',data:s.photo,kind:'farmer'}}:{})});
+  await exec({t:'ins',table:'agl_farmer_finance',row:{farmer_id:id,data:fin}});
+  DB.farmers.push({...s,id,by:ME.id,at:new Date().toISOString()});save();S.survey=null;S.catSel=new Set();try{localStorage.removeItem(K+'_draft')}catch(e){}queuedMsg(r);go('done-'+id)}
+ if(a==='toreal'){const f=DB.farmers.find(x=>x.id===el.dataset.id);const vn=(DB.villages.find(x=>x.id===f.village)||{}).name||'';busy(el,true);
+  const id=uid(),data={village:vn,job:'రైతు · Farmer',fin:'',status:'New',visit:'',follow:'',booking:{}};
+  const r=await exec({t:'ins',table:'agl_leads',row:{id,created_by:f.by,farmer_id:f.id,name:f.head,phone:f.phone||null,data}});await exec({t:'upd',table:'agl_farmers',id:f.id,patch:{lead_id:id}});
+  DB.leads.push({...data,id,by:f.by,at:new Date().toISOString(),farmer:f.id,name:f.head,phone:f.phone});f.leadId=id;save();toast(r==='queued'?'📴 లీడ్ ఫోన్‌లో సేవ్ అయింది':'🏡 Green Valley లీడ్ అయింది');go('lead-'+id)}
+ if(a==='eq'){const k=el.dataset.k;S.catSel.has(k)?S.catSel.delete(k):S.catSel.add(k);const ph=v('#catPhone');$('#app').innerHTML=V.catalog();$('#catPhone').value=ph}
+ if(a==='sendcat'){const ph=v('#catPhone');if(!S.catSel.size)return toast('కనీసం ఒక పరికరం ఎంచుకోండి');if(!/^\d{10}$/.test(ph.replace(/\D/g,'').slice(-10)))return toast('రైతు ఫోన్ నంబర్ ఇవ్వండి');const txt=`*${DB.settings.company}* – మీకు ఉపయోగపడే పరికరాలు 🚜\n\n`+[...S.catSel].map(k=>{const e=EQUIP.find(x=>x[0]===k);return `${e[1]} ${e[2]} (${e[3]})\n   ${e[4]}`}).join('\n')+`\n\nవివరాలకు మా ఫీల్డ్ ఆఫీసర్ ${ME.name} ను సంప్రదించండి.`;if(S.survey)S.survey.needs=[...new Set([...(S.survey.needs||[]),...S.catSel])];window.open(wa(ph,txt),'_blank')}
+ if(a==='newlead')go('lead-new');
+ if(a==='savelead'){const f={name:v('#name'),phone:v('#phone'),village:v('#village'),job:v('#job'),fin:v('#fin'),status:v('#status'),visit:v('#visit'),follow:v('#follow'),lnotes:v('#lnotes'),booking:{plot:v('#plot'),size:v('#size'),amount:v('#amount'),advance:v('#advance'),agr:v('#agr'),reg:v('#reg')}};
+  if(!f.name)return toast('పేరు ఇవ్వండి');if(!/^\d{10}$/.test(f.phone))return toast('ఫోన్ 10 అంకెలు ఉండాలి');if(f.booking.agr&&f.booking.reg&&f.booking.reg<f.booking.agr)return toast('రిజిస్ట్రేషన్ తేదీ అగ్రిమెంట్ కంటే ముందు ఉండకూడదు');
+  const {name,phone,...data}=f;busy(el,true);
+  if(el.dataset.id==='new'){const id=uid();const r=await exec({t:'ins',table:'agl_leads',row:{id,created_by:ME.id,name,phone,data}});DB.leads.push({...f,id,by:ME.id,at:new Date().toISOString()});save();queuedMsg(r);go('lead-'+id)}
+  else{const L=DB.leads.find(x=>x.id===el.dataset.id);const keep={};for(const k of Object.keys(L))if(!(k in f)&&!['id','by','at','farmer'].includes(k))keep[k]=L[k];const r=await exec({t:'upd',table:'agl_leads',id:L.id,patch:{name,phone,data:{...keep,...data},updated_at:new Date().toISOString()}});Object.assign(L,f);save();queuedMsg(r);route()}}
+ if(a==='saveoff'){if(!navigator.onLine)return toast('ఆఫీసర్ మార్పులకు ఇంటర్నెట్ కావాలి');const u={name:v('#oname'),mobile:v('#omob'),email:v('#oemail'),uid:v('#ouid').toLowerCase(),pw:v('#opw'),mandal:v('#omand')};const isNew=el.dataset.id==='new';
+  if(!u.name||!u.uid||!u.mandal||(isNew&&!u.pw))return toast('పేరు, యూజర్ ID, పాస్‌వర్డ్, మండలం తప్పనిసరి');if(!/^[a-z0-9._-]{3,30}$/.test(u.uid))return toast('యూజర్ ID: ఇంగ్లీష్ చిన్న అక్షరాలు/అంకెలు మాత్రమే (ఉదా: ramesh.asf)');if(u.pw&&u.pw.length<6)return toast('పాస్‌వర్డ్ కనీసం 6 అక్షరాలు');if(!/^\d{10}$/.test(u.mobile))return toast('మొబైల్ 10 అంకెలు ఉండాలి');if(isNew&&DB.users.some(x=>x.uid===u.uid))return toast('ఈ యూజర్ ID ఇప్పటికే ఉంది');
+  busy(el,true);let id=el.dataset.id;
+  try{if(isNew){const res=await fn({action:'create',login_id:u.uid,password:u.pw,full_name:u.name,phone:u.mobile});id=res?.id||null;if(!id){const p=chk(await sb.from('profiles').select('id').eq('login_id',u.uid).maybeSingle());id=p?.id}}
+   else if(u.pw){await fn({action:'reset_password',user_id:id,password:u.pw})}
+   if(!id)throw new Error('ఆఫీసర్ ప్రొఫైల్ దొరకలేదు');
+   const d=chk(await sb.from('profiles').update({full_name:u.name,phone:u.mobile,email:u.email||null,mandal:u.mandal}).eq('id',id).select());if(!d.length)throw new Error('ప్రొఫైల్ అప్‌డేట్ కాలేదు – schema.sql రన్ చేశారా?');
+   if(u.pw){(S.lastPw=S.lastPw||{})[u.uid]=u.pw;await sb.from('agl_resets').update({done:true}).eq('login_id',u.uid).eq('done',false)}
+   await loadAll();toast(isNew?'✅ ఆఫీసర్ జోడించబడ్డారు – ఇప్పుడు WhatsApp పంపండి':'✅ సేవ్ అయింది');go('off-'+id);route()
+  }catch(err){busy(el,false);toast('⚠️ '+(/Failed to send|not found|404|FunctionsFetchError|FunctionsHttpError/i.test(err.message)?'"agl-admin" Edge Function పని చేయట్లేదు – Supabase లో deploy చేయండి':/already|registered|exists/i.test(err.message)?'ఈ యూజర్ ID ఇప్పటికే ఉంది':err.message))}}
+ if(a==='deloff'){if(el.dataset.c!=='1'){el.dataset.c='1';el.textContent='ఖచ్చితమా? మళ్ళీ నొక్కండి';return}busy(el,true);await fn({action:'block',user_id:el.dataset.id,blocked:el.dataset.b==='1'});await loadAll();toast('✅ మార్పు సేవ్ అయింది');route()}
+ if(a==='viewmandal'){S.adminMandal=v('#admM');go('mandal')}
+ if(a==='saveset'){const s={...DB.settings,adminPhone:v('#sap'),company:v('#sco')||DB.settings.company,farmerLink:v('#sfl'),social:{youtube:v('#syt'),instagram:v('#sig'),facebook:v('#sfb'),linkedin:v('#sli')}};busy(el,true);chk(await sb.from('agl_settings').update({data:s}).eq('id',1).select());DB.settings=s;save();busy(el,false);toast('✅ సేవ్ అయింది')}
+ if(a==='reload'){busy(el,true);await loadAll();toast('✅ తాజా డేటా');route()}
+ if(a==='backup'){navigator.clipboard?.writeText(JSON.stringify(DB)).then(()=>toast('బ్యాకప్ కాపీ అయింది'),()=>toast('కాపీ కాలేదు'))}
+ if(a==='reg'){const r={name:v('#rname'),phone:v('#rphone'),acres:v('#racres'),village:v('#rvil'),mandal:v('#rman'),needs:[...document.querySelectorAll('input[name=rneeds]:checked')].map(i=>i.parentNode.textContent.trim())};if(!r.name||!r.village)return toast('పేరు, గ్రామం ఇవ్వండి');if(!/^\d{10}$/.test(r.phone))return toast('ఫోన్ 10 అంకెలు ఉండాలి');busy(el,true);chk(await sb.from('agl_regs').insert(r));$('#regF').innerHTML='<div class="ok">✅ ధన్యవాదాలు '+esc(r.name)+' గారు! మీ వివరాలు అందాయి. మా ఫీల్డ్ ఆఫీసర్ త్వరలో మిమ్మల్ని కలుస్తారు.</div>'}
+ }catch(err){busy(el,false);fail(err)}
+});
+window.addEventListener('hashchange',route);
+/* ---- start ---- */
+(async()=>{
+ try{const c=JSON.parse(localStorage.getItem(K+'_cache')||'null');if(c){DB={...blank(),...c.db};ME=c.me}}catch(e){}
+ $('#app').innerHTML='<div class="login"><div class="card" style="text-align:center">⏳ లోడ్ అవుతోంది…</div></div>';
+ try{const {data}=await sb.auth.getSession();
+  if(data.session){if(!ME||ME.id!==data.session.user.id){const pr=chk(await sb.from('profiles').select('*').eq('id',data.session.user.id).single());ME=mapU(pr)}
+   if(navigator.onLine){try{const pr=chk(await sb.from('profiles').select('*').eq('id',ME.id).single());ME=mapU(pr);if(ME.blocked){await sb.auth.signOut();ME=null}else await loadAll()}catch(e){if(!isNet(e))throw e}}
+  }else{ME=null;DB=blank();await loadSettings()}
+ }catch(e){console.error(e);if(!ME)await loadSettings()}
+ route();flush();
+ try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+})();
+}
+</script>
+</body>
+</html>
