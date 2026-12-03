@@ -128,7 +128,7 @@ let DB=blank(),ME=null;
 const chk=r=>{if(r.error)throw new Error(r.error.message||'error');return r.data};
 const isNet=e=>!navigator.onLine||/fetch|network|Failed to|Load failed|timeout/i.test(String(e&&e.message||e));
 const mapU=p=>({id:p.id,role:p.role==='admin'?'admin':'officer',name:p.full_name||p.login_id,uid:p.login_id,mobile:p.phone||'',email:p.email||'',mandal:p.mandal||'',blocked:!!p.blocked});
-const mapF=(r,fin)=>({...(r.data||{}),...(fin||{}),id:r.id,by:r.created_by,at:r.created_at,mandal:r.mandal,gp:r.gp_id,village:r.village_id,head:r.head,phone:r.phone,photo:r.photo_path,leadId:r.lead_id});
+const mapF=(r,fin)=>({...(r.data||{}),...(fin||{}),id:r.id,by:r.created_by,at:r.created_at,mandal:r.mandal,gp:r.gp_id,village:r.village_id,head:r.head,phone:r.phone,photo:r.photo_path,leadId:r.lead_id,raw:r.data||{}});
 const mapL=r=>({...(r.data||{}),id:r.id,by:r.created_by,at:r.created_at,farmer:r.farmer_id,name:r.name,phone:r.phone});
 function save(){try{localStorage.setItem(K+'_cache',JSON.stringify({me:ME,db:{...DB,attendance:DB.attendance.map(a=>({...a,photo:String(a.photo||'').startsWith('data:')?'':a.photo}))}}))}catch(e){}}
 async function loadSettings(){try{const r=chk(await sb.from('agl_settings').select('data').eq('id',1).maybeSingle());DB.settings={...JSON.parse(JSON.stringify(DEF_SET)),...(r?.data||{})};DB.settings.social={...DEF_SET.social,...(DB.settings.social||{})}}catch(e){}}
@@ -169,18 +169,19 @@ const tel=phone=>{const d=String(phone||'').replace(/\D/g,'');return 'tel:'+(d.l
 const LST=['New','Hot','Warm','Cold','Site visit done','Booked','Registered','Not interested'];
 const RES=[['talked','✅ మాట్లాడారు · Talked'],['noans','📵 ఎత్తలేదు · No answer'],['busy','⏳ బిజీ · Busy'],['off','📴 స్విచ్ ఆఫ్ · Switched off'],['callback','🔁 మళ్ళీ చేయమన్నారు · Call back'],['wrong','❌ తప్పు నంబర్ · Wrong number']];
 const resL=k=>(RES.find(r=>r[0]===k)||[,k])[1];
-const callsToday=by=>DB.leads.reduce((n,l)=>n+(l.calls||[]).filter(c=>day(c.at)===today()&&(!by||c.by===by)).length,0);
+const callsToday=by=>[...DB.leads,...DB.farmers].reduce((n,l)=>n+(l.calls||[]).filter(c=>day(c.at)===today()&&(!by||c.by===by)).length,0);
+const callHist=l=>(l.calls||[]).length?`<b style="font-size:13px;color:var(--mute)">కాల్ హిస్టరీ (${l.calls.length})</b>`+l.calls.slice().reverse().slice(0,20).map(c=>`<div class="callog"><b>${esc(resL(c.res))}</b>${c.note?' – '+esc(c.note):''}<i>${fmtT(c.at)}${isAdmin()?' · '+esc(uname(c.by)):''}${c.next?' · తదుపరి ఫాలో-అప్: '+esc(c.next):''}</i></div>`).join(''):'<i style="font-size:13px;color:var(--mute)">ఇంకా కాల్స్ లేవు · No calls yet</i>';
 const lastCall=l=>{const c=(l.calls||[]).slice(-1)[0];return c?' · 📞 '+resL(c.res).split(' · ')[0].replace(/^\S+ /,'')+' '+fmtT(c.at):''};
 function closeSheet(){const d=$('#sheet');if(d)d.remove()}
-function callSheet(id){const l=DB.leads.find(x=>x.id===id);if(!l)return;closeSheet();const d=document.createElement('div');d.className='sheet';d.id='sheet';
+function callSheet(id,kind){const isF=kind==='f';const l=isF?DB.farmers.find(x=>x.id===id):DB.leads.find(x=>x.id===id);if(!l)return;closeSheet();if(isF)l.name=l.head;const d=document.createElement('div');d.className='sheet';d.id='sheet';
  d.innerHTML=`<form class="card" onsubmit="return false" role="dialog" aria-label="Call result"><h2>📞 ${esc(l.name)} – కాల్ ఎలా జరిగింది?</h2>
  ${chips('cres',RES,'talked')}
  <div class="f"><label class="lbl" for="cnote">ఏం మాట్లాడారు? · Notes</label><textarea id="cnote" placeholder="ఉదా: ఆదివారం సైట్ విజిట్‌కి వస్తాం అన్నారు"></textarea></div>
- <div class="row">${fld('తదుపరి ఫాలో-అప్ · Next follow-up','cnext',l.follow&&l.follow>today()?l.follow:'','date')}<div class="f"><label class="lbl" for="cstat">స్థితి · Status</label><select id="cstat">${LST.map(x=>`<option ${x===(l.status||'New')?'selected':''}>${x}</option>`).join('')}</select></div></div>
+ <div class="row">${fld('తదుపరి ఫాలో-అప్ · Next follow-up','cnext',l.follow&&l.follow>today()?l.follow:'','date')}${isF?'':`<div class="f"><label class="lbl" for="cstat">స్థితి · Status</label><select id="cstat">${LST.map(x=>`<option ${x===(l.status||'New')?'selected':''}>${x}</option>`).join('')}</select></div>`}</div>
  <label class="row" style="font-size:14px;cursor:pointer"><input type="checkbox" id="cwa" style="width:22px;min-height:22px"> సేవ్ తర్వాత WhatsApp మెసేజ్ పంపు</label>
- <div class="row"><button class="btn ol" style="flex:1" data-act="closesheet">తర్వాత · Later</button><button class="btn" style="flex:2" data-act="savecall" data-id="${l.id}">💾 సేవ్ · Save</button></div></form>`;
+ <div class="row"><button class="btn ol" style="flex:1" data-act="closesheet">తర్వాత · Later</button><button class="btn" style="flex:2" data-act="savecall" data-id="${l.id}" data-kind="${isF?'f':'l'}">💾 సేవ్ · Save</button></div></form>`;
  document.body.appendChild(d)}
-function pendingCall(){if(!ME||!S.pc)return;const pc=S.pc;if(Date.now()-pc.t<2500)return;S.pc=null;try{localStorage.removeItem(K+'_pc')}catch(e){}if(Date.now()-pc.t<4*3600e3)callSheet(pc.id)}
+function pendingCall(){if(!ME||!S.pc)return;const pc=S.pc;if(Date.now()-pc.t<2500)return;S.pc=null;try{localStorage.removeItem(K+'_pc')}catch(e){}if(Date.now()-pc.t<4*3600e3)callSheet(pc.id,pc.k)}
 function chips(name,opts,val,multi,gold){const v=multi?(val||[]):[val];return `<div class="chips ${gold?'gch':''}">${opts.map(([k,l])=>`<label class="ch"><input type="${multi?'checkbox':'radio'}" name="${name}" value="${k}" ${v.includes(k)?'checked':''}><span>${esc(l)}</span></label>`).join('')}</div>`}
 const fld=(lbl,id,val,type='text',extra='')=>`<div class="f"><label class="lbl" for="${id}">${lbl}</label><input id="${id}" name="${id}" type="${type}" value="${esc(val??'')}" ${extra}></div>`;
 function bar(title,sub,opts={}){return `<header class="bar ${opts.gold?'gold':''}">${opts.back?`<button class="ib" data-go="${opts.back}" aria-label="Back">‹</button>`:''}<h1>${title}${sub?`<small>${sub}</small>`:''}</h1>${opts.right||''}</header>`}
@@ -325,7 +326,7 @@ V.catalog=()=>`${bar('పరికరాల కేటలాగ్','Equipment Ca
 V.myfarmers=()=>{const fs=myFarmers().slice().reverse();return `${bar(isAdmin()?'అందరు రైతులు':'నా రైతులు',fs.length+' సర్వేలు',{back:isAdmin()?'admin':'home'})}<main>
  <input id="fq" type="search" placeholder="🔍 పేరు / గ్రామం / ఫోన్ వెతకండి" value="${esc(S.fq||'')}">
  <div id="flist" style="display:grid;gap:8px">${farmerRows(fs)}</div></main>${nav(isAdmin()?'farmers':'home')}`};
-function farmerRows(fs){const q=(S.fq||'').toLowerCase();const vn=id=>(DB.villages.find(v=>v.id===id)||{}).name||'';const r=fs.filter(f=>!q||[f.head,f.phone,vn(f.village),f.mandal].join(' ').toLowerCase().includes(q));return r.length?r.map(f=>`<a class="li" href="#f-${f.id}"><span><b>${esc(f.head)}</b><i>${esc(vn(f.village))} · ${esc(f.mandal)} · ${esc(f.acres||0)} ఎ. · ${fmtT(f.at)}${isAdmin()?' · '+esc(uname(f.by)):''}</i></span>${f.leadId?'<span class="tag g">GV</span>':''}</a>`).join(''):'<div class="card">రికార్డులు లేవు.</div>'}
+function farmerRows(fs){const q=(S.fq||'').toLowerCase();const vn=id=>(DB.villages.find(v=>v.id===id)||{}).name||'';const r=fs.filter(f=>!q||[f.head,f.phone,vn(f.village),f.mandal].join(' ').toLowerCase().includes(q));return r.length?r.map(f=>`<a class="li" href="#f-${f.id}"><span><b>${esc(f.head)}</b><i>${esc(vn(f.village))} · ${esc(f.mandal)} · ${esc(f.acres||0)} ఎ. · ${fmtT(f.at)}${isAdmin()?' · '+esc(uname(f.by)):''}${esc(lastCall(f))}</i></span>${f.leadId?'<span class="tag g">GV</span>':''}</a>`).join(''):'<div class="card">రికార్డులు లేవు.</div>'}
 
 V.farmer1=(id)=>{const f=DB.farmers.find(x=>x.id===id);if(!f||(!isAdmin()&&f.by!==ME.id))return V.home();const vn=(DB.villages.find(v=>v.id===f.village)||{}).name;const lab=(arr,k)=>(arr.find(a=>a[0]===k)||[,k||'—'])[1];const L=a=>(a||[]).join(', ')||'—';
  return `${bar(esc(f.head),esc(vn||'')+' · '+esc(f.mandal),{back:isAdmin()?'farmers':'myfarmers'})}<main>
@@ -336,7 +337,7 @@ V.farmer1=(id)=>{const f=DB.farmers.find(x=>x.id===id);if(!f||(!isAdmin()&&f.by!
  <div class="card"><h3>ఆసక్తులు</h3><div>${INTS.map(([k,l])=>`${l.split(' · ')[0]}: <b>${esc(lab(YMN,(f.ints||{})[k]).split(' · ')[0])}</b>`).join('<br>')}</div><div>పశువులు: ఆవులు ${esc(f.cows||0)}, గేదెలు ${esc(f.buff||0)}, మేకలు ${esc(f.goats||0)}, కోళ్లు ${esc(f.hens||0)} · పాలు ${esc(f.milk||0)} L</div></div>
  <div class="card"><h3>యంత్రాలు & ఆఫర్</h3><div>అవసరాలు: ${esc((f.needs||[]).map(k=>(EQUIP.find(e=>e[0]===k)||[])[2]).join(', ')||'—')} · ${esc(L(f.waterTech))}</div><div>${OFFERS.map(([k,l])=>`${l.split(' · ')[0]}: <b>${esc(lab(YMN,(f.offers||{})[k]).split(' · ')[0])}</b>`).join('<br>')}</div></div>
  ${f.gps?`<a class="btn ol blk" href="https://www.google.com/maps?q=${f.gps.lat},${f.gps.lng}" target="_blank" rel="noopener">📍 పొలం మ్యాప్‌లో చూడండి</a>`:''}
- ${f.phone?`<a class="btn call blk" href="${tel(f.phone)}">📞 రైతుకు కాల్ చేయండి · Call farmer</a>`:''}
+ ${f.phone?`<div class="card"><h3>📞 కాల్ · Call</h3><a class="btn call blk" href="${tel(f.phone)}" data-act="call" data-id="${f.id}" data-kind="f">📞 రైతుకు కాల్ చేయండి · Call farmer</a><button class="btn ol blk" data-act="logcall" data-id="${f.id}" data-kind="f">📝 కాల్ ఫలితం రాయండి · Log a call</button>${f.follow?`<div>తదుపరి ఫాలో-అప్: <b>${esc(f.follow)}</b></div>`:''}${callHist(f)}</div>`:''}
  ${f.phone?`<a class="btn wa blk" href="${wa(f.phone,farmerMsg(f))}" target="_blank" rel="noopener">📲 కంపెనీ వివరాలు WhatsApp</a>`:''}
  ${!f.leadId?`<button class="btn gold blk" data-act="toreal" data-id="${f.id}">🏡 Move to Real Estate</button>`:''}</main>`};
 
@@ -362,7 +363,7 @@ V.lead=(id)=>{const l=id==='new'?{id:'new',name:'',phone:'',village:'',job:'',fi
  ${fld('గమనికలు · Notes','lnotes',l.lnotes)}
  <button class="btn gold blk" data-act="savelead" data-id="${l.id}">💾 సేవ్ · Save</button></form>
  ${id!=='new'&&l.phone?`<div class="card"><h3>📞 కాల్ · Call</h3><a class="btn call blk" href="${tel(l.phone)}" data-act="call" data-id="${l.id}">📞 ${esc(l.phone)} కి కాల్ చేయండి</a><button class="btn ol blk" data-act="logcall" data-id="${l.id}">📝 కాల్ ఫలితం రాయండి · Log a call</button>
- ${(l.calls||[]).length?`<b style="font-size:13px;color:var(--mute)">కాల్ హిస్టరీ (${l.calls.length})</b>`+l.calls.slice().reverse().slice(0,20).map(c=>`<div class="callog"><b>${esc(resL(c.res))}</b>${c.note?' – '+esc(c.note):''}<i>${fmtT(c.at)}${isAdmin()?' · '+esc(uname(c.by)):''}${c.next?' · తదుపరి ఫాలో-అప్: '+esc(c.next):''}</i></div>`).join(''):'<i style="font-size:13px;color:var(--mute)">ఇంకా కాల్స్ లేవు · No calls yet</i>'}</div>`:''}
+ ${callHist(l)}</div>`:''}
  ${id!=='new'&&l.phone?`<div class="card"><h3>WhatsApp – ఒక్క క్లిక్</h3><a class="btn wa blk" target="_blank" rel="noopener" href="${wa(l.phone,msg('visit'))}">📲 సైట్ విజిట్ షెడ్యూల్</a><div class="row"><a class="btn wa" style="flex:1" target="_blank" rel="noopener" href="${wa(l.phone,msg('res'))}">రీషెడ్యూల్</a><a class="btn wa" style="flex:1" target="_blank" rel="noopener" href="${wa(l.phone,msg('fu'))}">ఫాలో-అప్</a></div></div>`:''}
  ${l.farmer?`<a class="btn ol blk" href="#f-${l.farmer}">🌾 రైతు సర్వే చూడండి</a>`:''}</main>`};
 
@@ -483,9 +484,16 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-tab
   DB.leads.push({...data,id,by:f.by,at:new Date().toISOString(),farmer:f.id,name:f.head,phone:f.phone});f.leadId=id;save();toast(r==='queued'?'📴 లీడ్ ఫోన్‌లో సేవ్ అయింది':'🏡 Green Valley లీడ్ అయింది');go('lead-'+id)}
  if(a==='eq'){const k=el.dataset.k;S.catSel.has(k)?S.catSel.delete(k):S.catSel.add(k);const ph=v('#catPhone');$('#app').innerHTML=V.catalog();$('#catPhone').value=ph}
  if(a==='sendcat'){const ph=v('#catPhone');if(!S.catSel.size)return toast('కనీసం ఒక పరికరం ఎంచుకోండి');if(!/^\d{10}$/.test(ph.replace(/\D/g,'').slice(-10)))return toast('రైతు ఫోన్ నంబర్ ఇవ్వండి');const txt=`*${DB.settings.company}* – మీకు ఉపయోగపడే పరికరాలు 🚜\n\n`+[...S.catSel].map(k=>{const e=EQUIP.find(x=>x[0]===k);return `${e[1]} ${e[2]} (${e[3]})\n   ${e[4]}`}).join('\n')+`\n\nవివరాలకు మా ఫీల్డ్ ఆఫీసర్ ${ME.name} ను సంప్రదించండి.`;if(S.survey)S.survey.needs=[...new Set([...(S.survey.needs||[]),...S.catSel])];window.open(wa(ph,txt),'_blank')}
- if(a==='call'){S.pc={id:el.dataset.id,t:Date.now()};S.pcHid=false;try{localStorage.setItem(K+'_pc',JSON.stringify(S.pc))}catch(e){}setTimeout(()=>{if(S.pc&&!S.pcHid)pendingCall()},6000);return}
- if(a==='logcall'){callSheet(el.dataset.id);return}
+ if(a==='call'){S.pc={id:el.dataset.id,k:el.dataset.kind||'l',t:Date.now()};S.pcHid=false;try{localStorage.setItem(K+'_pc',JSON.stringify(S.pc))}catch(e){}setTimeout(()=>{if(S.pc&&!S.pcHid)pendingCall()},6000);return}
+ if(a==='logcall'){callSheet(el.dataset.id,el.dataset.kind);return}
  if(a==='closesheet'){closeSheet();return}
+ if(a==='savecall'&&el.dataset.kind==='f'){const F=DB.farmers.find(x=>x.id===el.dataset.id);if(!F)return closeSheet();const res=(document.querySelector('input[name=cres]:checked')||{}).value||'talked';
+  const c={at:new Date().toISOString(),by:ME.id,res,note:v('#cnote'),next:v('#cnext')};const sendWa=!!($('#cwa')||{}).checked;
+  if(!F.raw){try{F.raw=(chk(await sb.from('agl_farmers').select('data').eq('id',F.id).single())||{}).data||{}}catch(e){return toast('ఒకసారి ఇంటర్నెట్‌తో యాప్ రిఫ్రెష్ చేసి మళ్ళీ సేవ్ చేయండి')}}
+  const upd={calls:[...(F.raw.calls||[]),c]};if(c.next)upd.follow=c.next;const raw={...F.raw,...upd};
+  busy(el,true);const r=await exec({t:'upd',table:'agl_farmers',id:F.id,patch:{data:raw}});Object.assign(F,upd);F.raw=raw;save();closeSheet();queuedMsg(r);
+  if(sendWa&&F.phone){const miss=['noans','busy','off'].includes(res);const co=DB.settings.company;const txt=miss?`నమస్తే ${F.head} గారు, ${co} నుంచి మీకు కాల్ చేశాను. మీకు అనుకూలమైన సమయం చెప్పండి, మళ్ళీ కాల్ చేస్తాను. – ${ME.name}`:`నమస్తే ${F.head} గారు, ఇప్పుడే మాట్లాడినందుకు ధన్యవాదాలు 🙏 ${co} సేవల గురించి ఏ సందేహం ఉన్నా అడగండి.${c.next?' '+c.next+' న మళ్ళీ సంప్రదిస్తాను.':''} – ${ME.name}`;window.open(wa(F.phone,txt),'_blank')}
+  route();return}
  if(a==='savecall'){const L=DB.leads.find(x=>x.id===el.dataset.id);if(!L)return closeSheet();const res=(document.querySelector('input[name=cres]:checked')||{}).value||'talked';
   const c={at:new Date().toISOString(),by:ME.id,res,note:v('#cnote'),next:v('#cnext')};const st=v('#cstat');const sendWa=!!($('#cwa')||{}).checked;
   const upd={calls:[...(L.calls||[]),c]};if(c.next)upd.follow=c.next;if(st)upd.status=st;
