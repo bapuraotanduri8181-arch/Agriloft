@@ -77,6 +77,7 @@ a.lnk{color:var(--pg);font-weight:600}
 .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--dg);color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;z-index:50;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
 .btn.call{background:#1F4E8C;color:#fff}
+.agentbar{border:1.5px solid var(--gold);background:linear-gradient(90deg,#fffaf0,#fff)}.agentbar b{color:#7a5c12}.agentbar i{display:block;font-style:normal;font-size:13px;color:var(--mute)}
 .lirow{display:flex;gap:8px;align-items:stretch}.lirow>.li{flex:1}.lirow>.btn{min-width:54px;padding:0 12px;font-size:20px}
 .callog{border-left:3px solid var(--fg);padding:4px 0 4px 10px;font-size:14px}.callog i{display:block;color:var(--mute);font-style:normal;font-size:12px}
 .sheet{position:fixed;inset:0;background:rgba(10,30,14,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
@@ -185,7 +186,7 @@ function pendingCall(){if(!ME||!S.pc)return;const pc=S.pc;if(Date.now()-pc.t<250
 function chips(name,opts,val,multi,gold){const v=multi?(val||[]):[val];return `<div class="chips ${gold?'gch':''}">${opts.map(([k,l])=>`<label class="ch"><input type="${multi?'checkbox':'radio'}" name="${name}" value="${k}" ${v.includes(k)?'checked':''}><span>${esc(l)}</span></label>`).join('')}</div>`}
 const fld=(lbl,id,val,type='text',extra='')=>`<div class="f"><label class="lbl" for="${id}">${lbl}</label><input id="${id}" name="${id}" type="${type}" value="${esc(val??'')}" ${extra}></div>`;
 function bar(title,sub,opts={}){return `<header class="bar ${opts.gold?'gold':''}">${opts.back?`<button class="ib" data-go="${opts.back}" aria-label="Back">‹</button>`:''}<h1>${title}${sub?`<small>${sub}</small>`:''}</h1>${opts.right||''}</header>`}
-function nav(cur){const items=isAdmin()?[['admin','📊','డాష్‌బోర్డ్'],['officers','👥','ఆఫీసర్లు'],['farmers','🌾','రైతులు'],['gv','🏡','Green Valley'],['settings','⚙️','సెట్టింగ్స్']]:[['home','🏠','హోమ్'],['mandal','📋','సర్వే'],['gv','🏡','Green Valley'],['catalog','🛠','కేటలాగ్']];return `<nav class="nav">${items.map(([h,i,l])=>`<a href="#${h}" class="${cur===h?'on':''}"><span class="d">${i}</span>${l}</a>`).join('')}</nav>`}
+function nav(cur){const items=isAdmin()?[['admin','📊','డాష్‌బోర్డ్'],['week','🤖','Agent'],['officers','👥','ఆఫీసర్లు'],['farmers','🌾','రైతులు'],['gv','🏡','Green Valley'],['settings','⚙️','సెట్టింగ్స్']]:[['home','🏠','హోమ్'],['mandal','📋','సర్వే'],['gv','🏡','Green Valley'],['catalog','🛠','కేటలాగ్']];return `<nav class="nav">${items.map(([h,i,l])=>`<a href="#${h}" class="${cur===h?'on':''}"><span class="d">${i}</span>${l}</a>`).join('')}</nav>`}
 const myFarmers=()=>isAdmin()?DB.farmers:DB.farmers.filter(f=>f.by===ME.id);
 const myLeads=()=>isAdmin()?DB.leads:DB.leads.filter(l=>l.by===ME.id);
 const checkedIn=u=>DB.attendance.find(a=>a.user===u&&day(a.at)===today());
@@ -371,10 +372,81 @@ V.lead=(id)=>{const l=id==='new'?{id:'new',name:'',phone:'',village:'',job:'',fi
 V.admin=()=>{const offs=DB.users.filter(u=>u.role==='officer');const t=today();const att=offs.filter(u=>checkedIn(u.id)).length;return `${bar('Admin డాష్‌బోర్డ్','TBR – అందరి డేటా',{right:'<button class="ib" data-act="logout">⎋</button>'})}<main>
  <div class="stats"><div class="st"><b>${att}/${offs.length}</b><span>ఈరోజు హాజరు</span></div><div class="st"><b>${DB.farmers.filter(f=>day(f.at)===t).length}</b><span>ఈరోజు సర్వేలు</span></div><div class="st"><b>${DB.farmers.length}</b><span>మొత్తం రైతులు</span></div><div class="st"><b style="color:var(--gold)">${DB.leads.length}</b><span>GV లీడ్స్</span></div><div class="st"><b style="color:#1F4E8C">${callsToday()}</b><span>ఈరోజు కాల్స్</span></div><div class="st"><b>${DB.regs.length}</b><span>రైతు యాప్ నమోదులు</span></div></div>
  ${DB.resets.filter(r=>!r.done).map(r=>`<div class="note">🔑 పాస్‌వర్డ్ రీసెట్ రిక్వెస్ట్: <b>${esc(r.uid)}</b> (${fmtT(r.at)}) <a class="lnk" href="#officers">ఆఫీసర్లలో రీసెట్ చేయండి</a></div>`).join('')}
+ <a class="li agentbar" href="#week"><span><b>🤖 Team Agent – వారపు మీటింగ్</b><i>${agentLine()}</i></span>›</a>
  <div class="card"><h2>ఈరోజు ఆఫీసర్లు</h2>${offs.length?offs.map(u=>{const c=checkedIn(u.id);return `<a class="li" href="#off-${u.id}" style="box-shadow:none;border:1px solid var(--line)"><span><b>${esc(u.name)}</b><i>${esc(u.mandal||'—')} · ${c?'✅ '+(fmtT(c.at).split(', ')[1]||''):'⏳ not in'} · 📞 ${callsToday(u.id)}</i></span><b>${DB.farmers.filter(f=>f.by===u.id&&day(f.at)===t).length}</b></a>`}).join(''):'ఇంకా ఆఫీసర్లు లేరు.'}</div>
  ${DB.regs.length?`<div class="card"><h2>రైతు యాప్ నమోదులు</h2>${DB.regs.slice().reverse().slice(0,10).map(r=>`<div class="li" style="box-shadow:none;border:1px solid var(--line)"><span><b>${esc(r.name)}</b><i>${esc(r.village)} · ${esc(r.mandal)} · ${esc(r.acres)} ఎ. · ${esc((r.needs||[]).join(', '))}</i></span>${r.phone?`<a class="btn call sm" href="${tel(r.phone)}" aria-label="Call">📞</a>`:''}${r.phone?`<a class="btn wa sm" href="${wa(r.phone,'నమస్తే '+r.name+' గారు, Agriloft Harvest లో నమోదు చేసుకున్నందుకు ధన్యవాదాలు. మా ఫీల్డ్ ఆఫీసర్ త్వరలో కలుస్తారు.')}" target="_blank" rel="noopener">WA</a>`:''}</div>`).join('')}</div>`:''}
  <div class="card"><h2>మండలం వారీ GP / గ్రామాలు</h2><select id="admM">${MANDALS.map(m=>`<option ${m===S.adminMandal?'selected':''}>${m}</option>`).join('')}</select><button class="btn ol blk" data-act="viewmandal">మండలం చూడండి</button></div>
 </main>${nav('admin')}`};
+
+/* ---- 🤖 Weekly Team Agent (admin only) ---- */
+const addD=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return d.toLocaleDateString('en-CA')};
+const dTe=s=>{try{return new Date(s+'T00:00:00').toLocaleDateString('te-IN',{weekday:'short',day:'numeric',month:'short'})}catch(e){return s}};
+const inR=(s,a,b)=>!!s&&s>=a&&s<=b;
+const DEF_MEET={time:'10:30',place:'',lunch:'',plate:'250',guests:'0',gifts:'1వ స్థానం: ₹1,000 గిఫ్ట్ + సర్టిఫికెట్\n2వ స్థానం: ₹500 గిఫ్ట్\n3వ స్థానం: ₹300 గిఫ్ట్',notes:''};
+const meetCfg=()=>({...DEF_MEET,...(DB.settings.meeting||{})});
+const MEDAL=['🥇','🥈','🥉'];
+function weekInfo(off=0){const t=new Date(today()+'T00:00:00');const add=(6-t.getDay()+7)%7;const meet=addD(today(),add+7*off);return{meet,from:addD(meet,-7),to:addD(meet,-1),nFrom:meet,nTo:addD(meet,6)}}
+function weekStats(w){const offs=DB.users.filter(u=>u.role==='officer'&&!u.blocked);
+ const rows=offs.map(u=>{const att=new Set(DB.attendance.filter(a=>a.user===u.id&&inR(day(a.at),w.from,w.to)).map(a=>day(a.at))).size;
+  const sv=DB.farmers.filter(f=>f.by===u.id&&inR(day(f.at),w.from,w.to)).length;
+  const myL=DB.leads.filter(l=>l.by===u.id);
+  const ld=myL.filter(l=>inR(day(l.at),w.from,w.to)).length;
+  const calls=[...DB.leads,...DB.farmers].reduce((n,l)=>n+(l.calls||[]).filter(c=>c.by===u.id&&inR(day(c.at),w.from,w.to)).length,0);
+  const vis=myL.filter(l=>inR(l.visit,w.from,w.to)).length;
+  const bk=myL.filter(l=>inR((l.booking||{}).agr,w.from,w.to)).length;
+  const score=att*2+sv*2+ld*3+calls+vis*5+bk*25;
+  const why=[];if(att<4)why.push(`హాజరు ${att}/6 రోజులే`);if(!sv&&!ld)why.push('సర్వే / లీడ్ ఒక్కటీ లేదు');if(vis<5)why.push(`సైట్ విజిట్స్ ${vis}/5`);
+  return{u,att,sv,ld,calls,vis,bk,score,why}}).sort((a,b)=>b.score-a.score);
+ const stars=rows.filter(r=>r.score>0).slice(0,3);
+ const weak=rows.filter(r=>!stars.includes(r)&&(r.att<4||(!r.sv&&!r.ld)));
+ const tot=rows.reduce((t,r)=>{['sv','ld','calls','vis','bk'].forEach(k=>t[k]+=r[k]);return t},{sv:0,ld:0,calls:0,vis:0,bk:0});
+ const open=l=>!['Booked','Registered','Not interested'].includes(l.status);
+ const up={visits:DB.leads.filter(l=>inR(l.visit,w.nFrom,w.nTo)).sort((a,b)=>a.visit<b.visit?-1:1),
+  follow:[...DB.leads,...DB.farmers].filter(l=>l.follow&&l.follow<=w.nTo&&open(l)).sort((a,b)=>a.follow<b.follow?-1:1),
+  regs:DB.leads.filter(l=>inR((l.booking||{}).reg,w.nFrom,w.nTo)),agr:DB.leads.filter(l=>inR((l.booking||{}).agr,w.nFrom,w.nTo))};
+ return{offs,rows,stars,weak,tot,up}}
+const giftLine=(M,i)=>(String(M.gifts||'').split('\n').map(s=>s.trim()).filter(Boolean)[i])||'చిన్న గిఫ్ట్';
+const agenda=w=>['గత వారం పని – ప్రతి ఆఫీసర్ 2 నిమిషాలు','⭐ స్టార్స్ కి అభినందన & గిఫ్ట్స్','వచ్చే వారం సైట్ విజిట్స్, ఫాలో-అప్స్ ప్లాన్ (ప్రతి ఆఫీసర్ 5 విజిట్స్ టార్గెట్)','ఫీల్డ్ లో ఇబ్బందులు, సలహాలు','🍛 అందరం కలిసి లంచ్'];
+function agentReport(w,st,M){const nm=l=>l.name||l.head||'';const heads=st.offs.length+1+(+M.guests||0);
+ return [`🤖 *Team Agent – వారపు రిపోర్ట్*`,`${DB.settings.company}`,`📅 పని వారం: ${dTe(w.from)} – ${dTe(w.to)}`,`🗓 మీటింగ్: ${dTe(w.meet)}, ${M.time||'—'}${M.place?' · '+M.place:''}`,'',
+ `*మొత్తం:* సర్వేలు ${st.tot.sv} · కొత్త లీడ్స్ ${st.tot.ld} · కాల్స్ ${st.tot.calls} · సైట్ విజిట్స్ ${st.tot.vis} · బుకింగ్స్ ${st.tot.bk}`,'',
+ `⭐ *మెచ్చుకోవాల్సినవారు:*`,...(st.stars.length?st.stars.map((r,i)=>`${MEDAL[i]} ${r.u.name} – ${r.score} పాయింట్లు (సర్వే ${r.sv}, లీడ్ ${r.ld}, విజిట్ ${r.vis}, బుకింగ్ ${r.bk}) → ${giftLine(M,i)}`):['ఈ వారం ఇంకా డేటా లేదు']),'',
+ `⚠️ *మాట్లాడాల్సినవారు:*`,...(st.weak.length?st.weak.map(r=>`• ${r.u.name} – ${r.why.join(', ')}`):['అందరూ బాగానే ఉన్నారు ✅']),'',
+ `📌 *వచ్చే వారం (${dTe(w.nFrom)} – ${dTe(w.nTo)}):*`,`సైట్ విజిట్స్ ${st.up.visits.length} · పెండింగ్ ఫాలో-అప్స్ ${st.up.follow.length} · అగ్రిమెంట్లు ${st.up.agr.length} · రిజిస్ట్రేషన్లు ${st.up.regs.length}`,
+ ...st.up.visits.slice(0,8).map(l=>`  – ${dTe(l.visit)}: ${nm(l)} (${uname(l.by)})`),'',
+ `🍛 *లంచ్:* ${M.lunch||'ఇంకా నిర్ణయించలేదు'} · ${heads} మంది · సుమారు ${money(heads*(+M.plate||0))}`].join('\n')}
+function teamMsg(w,M){return [`*${DB.settings.company} – వారపు టీమ్ మీటింగ్* 🤝`,'',`📅 ${dTe(w.meet)}  ⏰ ${M.time||''}`,M.place?`📍 ${M.place}`:'','',`*అజెండా:*`,...agenda(w).map((a,i)=>`${i+1}. ${a}`),'',M.lunch?`🍛 మీటింగ్ తర్వాత లంచ్: ${M.lunch}`:'🍛 మీటింగ్ తర్వాత అందరికీ లంచ్',M.notes?`\n${M.notes}`:'','',`అందరూ సమయానికి రండి. – TBR`].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n')}
+const starMsg=(r,i,w)=>`అభినందనలు ${r.u.name} గారు! 🎉\nఈ వారం (${dTe(w.from)} – ${dTe(w.to)}) మీరు ${r.sv} సర్వేలు, ${r.ld} కొత్త లీడ్స్, ${r.vis} సైట్ విజిట్స్ చేశారు – టీమ్‌లో ${i+1}వ స్థానం ${MEDAL[i]}.\nశనివారం మీటింగ్‌లో మీకోసం చిన్న గిఫ్ట్ ఉంది. ఇలాగే కొనసాగించండి! – TBR, ${DB.settings.company}`;
+const weakMsg=r=>`నమస్తే ${r.u.name} గారు, ఈ వారం మీ పని గురించి శనివారం మీటింగ్ ముందు 5 నిమిషాలు మాట్లాడుకుందాం. ఫీల్డ్ లో ఏమైనా ఇబ్బందులుంటే చెప్పండి, కలిసి పరిష్కరిద్దాం. – TBR`;
+function agentLine(){const w=weekInfo(0),st=weekStats(w),M=meetCfg();const todo=[];if(!M.place)todo.push('మీటింగ్ ప్లేస్');if(!M.lunch)todo.push('లంచ్');
+ return `${w.meet===today()?'ఈరోజే':dTe(w.meet)} మీటింగ్ · ⭐ ${st.stars[0]?esc(st.stars[0].u.name):'—'} · ⚠️ ${st.weak.length} మందితో మాట్లాడాలి${todo.length?' · ఇంకా పెట్టలేదు: '+todo.join(', '):''}`}
+V.week=()=>{const off=S.wkOff||0,w=weekInfo(off),st=weekStats(w),M=meetCfg();const heads=st.offs.length+1+(+M.guests||0);const ap=DB.settings.adminPhone;const nm=l=>esc(l.name||l.head||'');
+ const lrow=(t,i,href)=>`<a class="li" href="${href}" style="box-shadow:none;border:1px solid var(--line)"><span><b>${t}</b><i>${i}</i></span>›</a>`;
+ return `${bar('🤖 Team Agent','వారపు రివ్యూ · మీటింగ్ · లంచ్ · గిఫ్ట్స్',{back:'admin'})}<main>
+ <div class="chips">${[[0,'ఈ వారం'],[-1,'గత వారం'],[-2,'2 వారాల క్రితం']].map(([k,l])=>`<label class="ch"><input type="radio" name="wkoff" value="${k}" ${off===k?'checked':''}><span>${l}</span></label>`).join('')}</div>
+ <div class="hero"><h2>🗓 ${dTe(w.meet)} – టీమ్ మీటింగ్</h2><p style="margin:6px 0 10px;opacity:.92">పని వారం ${dTe(w.from)} – ${dTe(w.to)} · ${st.offs.length} ఆఫీసర్లు · ⭐ ${st.stars.length} స్టార్స్ · ⚠️ ${st.weak.length} మందితో మాట్లాడాలి</p>
+ ${ap?`<a class="btn wa blk" target="_blank" rel="noopener" href="${wa(ap,agentReport(w,st,M))}">📲 పూర్తి రిపోర్ట్ నా WhatsApp కి పంపు</a>`:`<div class="note">మీ WhatsApp కి రిపోర్ట్ రావాలంటే సెట్టింగ్స్ లో Admin ఫోన్ నంబర్ పెట్టండి. <a class="lnk" href="#settings">సెట్టింగ్స్</a></div>`}</div>
+ <div class="stats"><div class="st"><b>${st.tot.sv}</b><span>సర్వేలు</span></div><div class="st"><b style="color:var(--gold)">${st.tot.ld}</b><span>కొత్త లీడ్స్</span></div><div class="st"><b style="color:#1F4E8C">${st.tot.calls}</b><span>కాల్స్</span></div><div class="st"><b>${st.tot.vis}</b><span>సైట్ విజిట్స్</span></div><div class="st"><b style="color:var(--gold)">${st.tot.bk}</b><span>బుకింగ్స్</span></div></div>
+ <div class="card"><h2>⭐ ఈ వారం మెచ్చుకోవాల్సినవారు</h2>${st.stars.length?st.stars.map((r,i)=>`<div class="lirow"><div class="li" style="box-shadow:none;border:1px solid ${i?'var(--line)':'var(--gold)'}"><span><b>${MEDAL[i]} ${esc(r.u.name)} · ${r.score} పాయింట్లు</b><i>సర్వే ${r.sv} · లీడ్ ${r.ld} · కాల్స్ ${r.calls} · విజిట్ ${r.vis} · బుకింగ్ ${r.bk} · హాజరు ${r.att}/6</i><i style="color:#7a5c12;display:block">🎁 ${esc(giftLine(M,i))}</i></span></div>${r.u.mobile?`<a class="btn wa" target="_blank" rel="noopener" href="${wa(r.u.mobile,starMsg(r,i,w))}" aria-label="Appreciate ${esc(r.u.name)}">👏</a>`:''}</div>`).join(''):'<i style="color:var(--mute)">ఈ వారం ఇంకా పని డేటా లేదు.</i>'}</div>
+ <div class="card"><h2>⚠️ మీటింగ్ ముందు మాట్లాడాల్సినవారు</h2>${st.weak.length?st.weak.map(r=>`<div class="lirow"><a class="li" href="#off-${r.u.id}" style="box-shadow:none;border:1px solid var(--line)"><span><b>${esc(r.u.name)}</b><i>${esc(r.u.mandal||'—')} · ${esc(r.why.join(' · '))}</i></span>›</a>${r.u.mobile?`<a class="btn wa" target="_blank" rel="noopener" href="${wa(r.u.mobile,weakMsg(r))}" aria-label="Message ${esc(r.u.name)}">💬</a>`:''}</div>`).join(''):'<i style="color:var(--mute)">అందరూ బాగానే పని చేశారు ✅</i>'}</div>
+ <div class="card"><h2>📊 అందరి పని – ${dTe(w.from)} నుంచి ${dTe(w.to)}</h2><div style="overflow-x:auto"><table><tr><th>#</th><th>ఆఫీసర్</th><th>హాజరు</th><th>సర్వే</th><th>లీడ్</th><th>కాల్స్</th><th>విజిట్/5</th><th>బుకింగ్</th><th>పాయింట్లు</th></tr>${st.rows.map((r,i)=>`<tr><td>${i+1}</td><td><a class="lnk" href="#off-${r.u.id}">${esc(r.u.name)}</a></td><td>${r.att}/6</td><td>${r.sv}</td><td>${r.ld}</td><td>${r.calls}</td><td style="color:${r.vis>=5?'var(--pg)':'#a3261b'};font-weight:700">${r.vis}</td><td>${r.bk}</td><td><b>${r.score}</b></td></tr>`).join('')||'<tr><td colspan="9">ఇంకా ఆఫీసర్లు లేరు.</td></tr>'}</table></div>
+ <p style="margin:0;font-size:12px;color:var(--mute)">పాయింట్లు: హాజరు రోజు 2 · సర్వే 2 · కొత్త లీడ్ 3 · కాల్ 1 · సైట్ విజిట్ 5 · బుకింగ్ 25</p></div>
+ <div class="card"><h2>📌 వచ్చే వారం – ${dTe(w.nFrom)} నుంచి ${dTe(w.nTo)}</h2>
+ <div class="stats"><div class="st"><b>${st.up.visits.length}</b><span>సైట్ విజిట్స్</span></div><div class="st"><b style="color:#a3261b">${st.up.follow.length}</b><span>ఫాలో-అప్స్</span></div><div class="st"><b style="color:var(--gold)">${st.up.agr.length}</b><span>అగ్రిమెంట్లు</span></div><div class="st"><b style="color:var(--gold)">${st.up.regs.length}</b><span>రిజిస్ట్రేషన్లు</span></div></div>
+ ${st.up.visits.slice(0,12).map(l=>lrow('🏡 '+nm(l),`${dTe(l.visit)} · ${esc(l.village||'')} · ${esc(uname(l.by))}`,'#lead-'+l.id)).join('')}
+ ${[...st.up.agr.map(l=>['📝 అగ్రిమెంట్',l,l.booking.agr]),...st.up.regs.map(l=>['🏛 రిజిస్ట్రేషన్',l,l.booking.reg])].map(([k,l,d])=>lrow(`${k} · ${nm(l)}`,`${dTe(d)} · ప్లాట్ ${esc(l.booking.plot||'—')} · ${esc(uname(l.by))}`,'#lead-'+l.id)).join('')}
+ ${st.up.follow.length?`<b style="font-size:13px;color:var(--mute)">ఫాలో-అప్స్ (మొదటి 10)</b>`+st.up.follow.slice(0,10).map(l=>lrow('📞 '+nm(l),`${l.follow<today()?'⏰ ఆలస్యం · ':''}${dTe(l.follow)} · ${esc(uname(l.by))}`,(l.head?'#f-':'#lead-')+l.id)).join(''):''}</div>
+ <form class="card" onsubmit="return false"><h2>🍛 మీటింగ్, లంచ్ & గిఫ్ట్స్ ప్లాన్</h2>
+ <div class="row">${fld('మీటింగ్ సమయం','mtime',M.time,'time')}${fld('మీటింగ్ ప్లేస్','mplace',M.place)}</div>
+ ${fld('లంచ్ – హోటల్ / మెనూ','mlunch',M.lunch)}
+ <div class="row">${fld('ఒక్కరికి ప్లేట్ ఖర్చు (₹)','mplate',M.plate,'number')}${fld('అదనపు అతిథులు','mguests',M.guests,'number')}</div>
+ <div class="note">🍛 ${heads} మంది (${st.offs.length} ఆఫీసర్లు + మీరు${+M.guests?' + '+(+M.guests)+' అతిథులు':''}) · లంచ్ సుమారు <b>${money(heads*(+M.plate||0))}</b></div>
+ <div class="f"><label class="lbl" for="mgifts">🎁 గిఫ్ట్స్ (ఒక్కో లైన్ = ఒక్కో స్థానం)</label><textarea id="mgifts">${esc(M.gifts)}</textarea></div>
+ ${fld('టీమ్ కి ప్రత్యేక గమనిక (ఐచ్ఛికం)','mnotes',M.notes)}
+ <button class="btn blk" data-act="savemeet">💾 ప్లాన్ సేవ్ · Save plan</button></form>
+ <div class="card"><h2>📋 మీటింగ్ అజెండా</h2><ol style="margin:0;padding-left:20px">${agenda(w).map(a=>`<li style="margin:4px 0">${a}</li>`).join('')}</ol>
+ <a class="btn wa blk" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(teamMsg(w,M))}">📢 టీమ్ గ్రూప్ కి మీటింగ్ మెసేజ్</a></div>
+</main>${nav('week')}`};
 
 V.officers=()=>`${bar('ఆఫీసర్లు','Officers',{back:'admin'})}<main>
  ${DB.users.filter(u=>u.role==='officer').map(u=>`<a class="li" href="#off-${u.id}"><span><b>${esc(u.name)}</b><i>${esc(u.uid)} · ${esc(u.mandal||'—')} · ${esc(u.mobile||'')}</i></span>›</a>`).join('')}
@@ -428,7 +500,7 @@ function route(){const h=(location.hash||'').slice(1);document.body.classList.to
  else if(h.startsWith('off-')&&isAdmin())html=V.off(h.slice(4));
  else if(h==='survey')html=V.survey();
  else if(h==='farmers'&&isAdmin())html=V.myfarmers();
- else if(['officers','settings','admin'].includes(h)&&isAdmin())html=V[h]();
+ else if(['officers','settings','admin','week'].includes(h)&&isAdmin())html=V[h]();
  else if(['mandal','gv','catalog','myfarmers'].includes(h))html=V[h]();
  else html=isAdmin()?V.admin():V.home();
  $('#app').innerHTML=html;window.scrollTo(0,0);after(h)}
@@ -452,6 +524,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='selfie'&&t.files[0])shrink(t.files[0],d=>{S.selfie=d;const p=$('#selfPrev');p.src=d;p.classList.remove('hide')});
  if(t.id==='fphoto'&&t.files[0]){collect();shrink(t.files[0],d=>{sv().photo=d;$('#app').innerHTML=V.survey()})}
  if(t.name==='gvf'){S.gvf=t.value;route()}
+ if(t.name==='wkoff'){S.wkOff=+t.value;route()}
  if(t.closest&&t.closest('#svF')&&S.step===2&&(t.dataset.cac!==undefined||t.name==='acres')){collect();const s=sv(),tot=+s.acres||0,used=s.crops.reduce((a,c)=>a+(+c.ac||0),0);const b=$('#acreChk');b.className=used>tot&&tot?'err':'ok';b.textContent=used>tot&&tot?`⚠️ పంట ఎకరాలు (${used}) మొత్తం భూమి (${tot}) కంటే ఎక్కువ`:`✓ ${used} / ${tot} ఎకరాలు`}});
 document.addEventListener('input',e=>{if(e.target.id==='fq'){S.fq=e.target.value;const l=$('#flist');if(l)l.innerHTML=farmerRows(myFarmers().slice().reverse())}});
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-tab],[data-go],[data-act]');if(!el)return;
@@ -520,6 +593,7 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-tab
  if(a==='deloff'){if(el.dataset.c!=='1'){el.dataset.c='1';el.textContent='ఖచ్చితమా? మళ్ళీ నొక్కండి';return}busy(el,true);await fn({action:'block',user_id:el.dataset.id,blocked:el.dataset.b==='1'});await loadAll();toast('✅ మార్పు సేవ్ అయింది');route()}
  if(a==='viewmandal'){S.adminMandal=v('#admM');go('mandal')}
  if(a==='saveset'){const s={...DB.settings,adminPhone:v('#sap'),company:v('#sco')||DB.settings.company,farmerLink:v('#sfl'),social:{youtube:v('#syt'),instagram:v('#sig'),facebook:v('#sfb'),linkedin:v('#sli')}};busy(el,true);chk(await sb.from('agl_settings').update({data:s}).eq('id',1).select());DB.settings=s;save();busy(el,false);toast('✅ సేవ్ అయింది')}
+ if(a==='savemeet'){const m={time:v('#mtime'),place:v('#mplace'),lunch:v('#mlunch'),plate:v('#mplate'),guests:v('#mguests'),gifts:($('#mgifts')||{}).value||'',notes:v('#mnotes')};const s={...DB.settings,meeting:m};busy(el,true);try{chk(await sb.from('agl_settings').update({data:s}).eq('id',1).select());DB.settings=s;save();toast('✅ మీటింగ్ ప్లాన్ సేవ్ అయింది');route()}catch(err){busy(el,false);toast('⚠️ సేవ్ కాలేదు – ఇంటర్నెట్ ఉందో చూడండి')}}
  if(a==='reload'){busy(el,true);await loadAll();toast('✅ తాజా డేటా');route()}
  if(a==='backup'){navigator.clipboard?.writeText(JSON.stringify(DB)).then(()=>toast('బ్యాకప్ కాపీ అయింది'),()=>toast('కాపీ కాలేదు'))}
  if(a==='reg'){const r={name:v('#rname'),phone:v('#rphone'),acres:v('#racres'),village:v('#rvil'),mandal:v('#rman'),needs:[...document.querySelectorAll('input[name=rneeds]:checked')].map(i=>i.parentNode.textContent.trim())};if(!r.name||!r.village)return toast('పేరు, గ్రామం ఇవ్వండి');if(!/^\d{10}$/.test(r.phone))return toast('ఫోన్ 10 అంకెలు ఉండాలి');busy(el,true);chk(await sb.from('agl_regs').insert(r));$('#regF').innerHTML='<div class="ok">✅ ధన్యవాదాలు '+esc(r.name)+' గారు! మీ వివరాలు అందాయి. మా ఫీల్డ్ ఆఫీసర్ త్వరలో మిమ్మల్ని కలుస్తారు.</div>'}
