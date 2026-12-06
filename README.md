@@ -10,6 +10,7 @@ Field CRM for Agriloft Harvest Pvt. Ltd. (farmer survey) and Green Valley by Omk
 | `config.js` | Your Supabase Project URL + Publishable key (edit this one file) |
 | `manifest.json`, `sw.js`, `icon-*.png` | Lets phones install it like an app |
 | `supabase/schema.sql` | All tables + security rules – run once in Supabase SQL Editor |
+| `supabase/ref_data.sql` | Reference-data table + officer permission – run once after schema.sql (run it again if you ever re-run schema.sql) |
 | `supabase/functions/agl-admin/index.ts` | Edge Function for adding officers / resetting passwords |
 
 ## Setup (one time)
@@ -25,3 +26,11 @@ Field CRM for Agriloft Harvest Pvt. Ltd. (farmer survey) and Green Valley by Omk
 ## Logins
 - Admin tab: user ID `tbr` + the password from step 2.
 - Officers: Admin → ఆఫీసర్లు → + ఆఫీసర్ జోడించు (user ID in small English letters, password at least 6 characters, mandal). Send details with the WhatsApp button.
+
+## Mandal → GP → Village and reference data
+- Admin → **🗺 మండలాలు**: 15 mandals → tap a mandal → its GPs → tap a GP → its villages → tap a village → village details + **Start survey**.
+- Admin → **📂 రిఫరెన్స్ డేటా**:
+  1. **Load district GP list** – adds the 335 GPs and 532 villages/habitations of Komaram Bheem Asifabad (only the ones not already in the app).
+  2. **Upload** an Excel (.xlsx) or CSV file with columns `mandal, gp, village` + any other columns (households, population, acres …). Download the template from the same page.
+  3. **Compare** – per mandal: GPs/villages that match ✅, are only in the uploaded file ⚠️ (one-click add), or only in the app ❌; plus surveys done vs households in the file.
+  4. **Permission** – tick an officer to let him see the reference data and comparison of **his own mandal only**. Without the tick he sees nothing (enforced in Supabase, not just the screen).
