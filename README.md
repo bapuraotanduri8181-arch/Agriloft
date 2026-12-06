@@ -34,3 +34,7 @@ Field CRM for Agriloft Harvest Pvt. Ltd. (farmer survey) and Green Valley by Omk
   2. **Upload** an Excel (.xlsx) or CSV file with columns `mandal, gp, village` + any other columns (households, population, acres …). Download the template from the same page.
   3. **Compare** – per mandal: GPs/villages that match ✅, are only in the uploaded file ⚠️ (one-click add), or only in the app ❌; plus surveys done vs households in the file.
   4. **Permission** – tick an officer to let him see the reference data and comparison of **his own mandal only**. Without the tick he sees nothing (enforced in Supabase, not just the screen).
+
+## Download data (Admin)
+Admin → **⬇️ డేటా డౌన్‌లోడ్**: choose mandal, officer and dates, tick the sheets, press **Excel డౌన్‌లోడ్ చేయి**.
+One .xlsx file with sheets: farmer surveys (every answer, crop-wise acres, GPS + map link), Green Valley leads (booking, advance, balance), attendance, calls, mandal / village / officer summaries. Officers do not have this option.
