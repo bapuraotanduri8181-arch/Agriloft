@@ -11,6 +11,7 @@ Field CRM for Agriloft Harvest Pvt. Ltd. (farmer survey) and Green Valley by Omk
 | `manifest.json`, `sw.js`, `icon-*.png` | Lets phones install it like an app |
 | `supabase/schema.sql` | All tables + security rules – run once in Supabase SQL Editor |
 | `supabase/ref_data.sql` | Reference-data table + officer permission – run once after schema.sql (run it again if you ever re-run schema.sql) |
+| `supabase/security_v2.sql` | Extra security (blocked officers lose access at once, server time on check-ins, photo limits, no access for outsiders) – run once after the two files above |
 | `supabase/functions/agl-admin/index.ts` | Edge Function for adding officers / resetting passwords |
 
 ## Setup (one time)
