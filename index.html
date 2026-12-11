@@ -706,6 +706,13 @@ V.settings=()=>{const s=DB.settings;return `${bar('సెట్టింగ్�
  ${fld('రైతు యాప్ లింక్ (ఖాళీగా ఉంటే ఈ యాప్ లోని #farmer)','sfl',s.farmerLink,'url')}
  <h3>సోషల్ మీడియా లింకులు</h3>${fld('YouTube','syt',s.social.youtube,'url')}${fld('Instagram','sig',s.social.instagram,'url')}${fld('Facebook','sfb',s.social.facebook,'url')}${fld('LinkedIn','sli',s.social.linkedin,'url')}
  <button class="btn blk" data-act="saveset">💾 సేవ్</button></form>
+ <form class="card" id="pwF" onsubmit="return false"><h2>🔒 Admin పాస్‌వర్డ్ మార్చు · Change password</h2>
+ ${fld('ఇప్పటి పాస్‌వర్డ్ · Current password','cpw','','password','autocomplete="current-password"')}
+ ${fld('కొత్త పాస్‌వర్డ్ · New password (కనీసం 8 అక్షరాలు)','npw1','','password','autocomplete="new-password" minlength="8"')}
+ ${fld('కొత్త పాస్‌వర్డ్ మళ్ళీ · Confirm new password','npw2','','password','autocomplete="new-password" minlength="8"')}
+ <div id="pwMsg"></div>
+ <button class="btn blk" data-act="chpw">🔒 పాస్‌వర్డ్ మార్చు</button>
+ <p class="note" style="margin:8px 0 0">మార్చిన తర్వాత కొత్త పాస్‌వర్డ్‌తోనే లాగిన్ అవ్వాలి. దాన్ని ఎక్కడైనా సురక్షితంగా రాసి పెట్టుకోండి.</p></form>
  <div class="card"><h2>డేటా బ్యాకప్</h2><button class="btn ol blk" data-act="reload">🔄 తాజా డేటా లోడ్ · Refresh</button><p style="margin:0;font-size:14px">డేటా Supabase లో ఉంది. అదనపు కాపీ కావాలంటే ఇక్కడ కాపీ చేసుకోండి.</p><button class="btn ol blk" data-act="backup">📋 బ్యాకప్ కాపీ · Copy backup (JSON)</button></div>
 </main>${nav('settings')}`};
 
@@ -778,6 +785,14 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-tab
  const queuedMsg=r=>toast(r==='queued'?'📴 ఇంటర్నెట్ లేదు – ఫోన్‌లో సేవ్ అయింది, ఇంటర్నెట్ వచ్చాక ఆటోగా అప్‌లోడ్ అవుతుంది':'✅ సేవ్ అయింది');
  try{
  if(a==='retryfailed'){if(!FAILED.length)return;FAILED.forEach(o=>{o.tries=0;delete o.authRetry});OUT=OUT.concat(FAILED);FAILED=[];await saveOut();toast('⏳ మళ్ళీ పంపుతున్నాం…');flush();return}
+ if(a==='chpw'){if(!isAdmin())return;const g=x=>($(x)||{}).value||'',cur=g('#cpw'),n1=g('#npw1'),n2=g('#npw2');const msg=t=>{$('#pwMsg').innerHTML=t?`<div class="err">⚠️ ${esc(t)}</div>`:''};
+  if(!cur||!n1||!n2)return msg('మూడు బాక్సులూ నింపండి');if(n1.length<8)return msg('కొత్త పాస్‌వర్డ్ కనీసం 8 అక్షరాలు ఉండాలి');if(!/[0-9]/.test(n1)||!/[A-Za-z]/.test(n1))return msg('కొత్త పాస్‌వర్డ్‌లో అక్షరాలు, అంకెలు రెండూ ఉండాలి');
+  if(n1!==n2)return msg('రెండు కొత్త పాస్‌వర్డ్‌లు ఒకేలా లేవు');if(n1===cur)return msg('కొత్త పాస్‌వర్డ్ పాతదానికి భిన్నంగా ఉండాలి');if(!navigator.onLine)return msg('పాస్‌వర్డ్ మార్చడానికి ఇంటర్నెట్ కావాలి');
+  msg('');busy(el,true);try{const email=ME.email&&ME.email.includes('@agriloft')?ME.email:`${ME.uid}@${CFG.DOMAIN}`;
+   const ck=await sb.auth.signInWithPassword({email,password:cur});if(ck.error){busy(el,false);return msg(isNet(ck.error)?'ఇంటర్నెట్ సమస్య – మళ్ళీ ప్రయత్నించండి':'ఇప్పటి పాస్‌వర్డ్ తప్పు')}
+   const r=await sb.auth.updateUser({password:n1});if(r.error)throw r.error;
+   ['#cpw','#npw1','#npw2'].forEach(x=>{const e=$(x);if(e)e.value=''});busy(el,false);$('#pwMsg').innerHTML='<div class="ok">✅ పాస్‌వర్డ్ మార్చబడింది. ఇకపై కొత్త పాస్‌వర్డ్‌తో లాగిన్ అవ్వండి.</div>';toast('✅ పాస్‌వర్డ్ మార్చబడింది')}
+  catch(err){busy(el,false);msg(isNet(err)?'ఇంటర్నెట్ సమస్య – మళ్ళీ ప్రయత్నించండి':/different/i.test(err.message)?'కొత్త పాస్‌వర్డ్ పాతదానికి భిన్నంగా ఉండాలి':/weak|short|characters/i.test(err.message)?'పాస్‌వర్డ్ బలహీనంగా ఉంది – ఇంకా పొడవుగా పెట్టండి':err.message)}return}
  if(a==='viewphoto'){const at=DB.attendance.find(x=>x.user===el.dataset.u&&x.at===el.dataset.at);if(at)photoSheet(el.dataset.photo,{...at,name:uname(at.user)});return}
  if(a==='logout'){await sb.auth.signOut().catch(()=>{});ME=null;DB=blank();try{localStorage.removeItem(K+'_cache')}catch(e){}await loadSettings();go('login')}
  if(a==='forgot'){const id=v('#fid').toLowerCase();if(!id)return toast('యూజర్ ID ఇవ్వండి');busy(el,true);try{chk(await sb.from('agl_resets').insert({login_id:id}))}catch(err){}busy(el,false);if(DB.settings.adminPhone)window.open(wa(DB.settings.adminPhone,`పాస్‌వర్డ్ రీసెట్ రిక్వెస్ట్\nUser ID: ${id}\nదయచేసి కొత్త పాస్‌వర్డ్ పెట్టి పంపండి.`),'_blank');toast('రిక్వెస్ట్ Admin కి పంపబడింది')}
