@@ -211,6 +211,8 @@ const callsToday=by=>[...DB.leads,...DB.farmers].reduce((n,l)=>n+(l.calls||[]).f
 const callHist=l=>(l.calls||[]).length?`<b style="font-size:13px;color:var(--mute)">కాల్ హిస్టరీ (${l.calls.length})</b>`+l.calls.slice().reverse().slice(0,20).map(c=>`<div class="callog"><b>${esc(resL(c.res))}</b>${c.note?' – '+esc(c.note):''}<i>${fmtT(c.at)}${isAdmin()?' · '+esc(uname(c.by)):''}${c.next?' · తదుపరి ఫాలో-అప్: '+esc(c.next):''}</i></div>`).join(''):'<i style="font-size:13px;color:var(--mute)">ఇంకా కాల్స్ లేవు · No calls yet</i>';
 const lastCall=l=>{const c=(l.calls||[]).slice(-1)[0];return c?' · 📞 '+resL(c.res).split(' · ')[0].replace(/^\S+ /,'')+' '+fmtT(c.at):''};
 function closeSheet(){const d=$('#sheet');if(d)d.remove()}
+const adminMail=()=>CFG.ADMIN_EMAIL||`tbr@${CFG.DOMAIN}`;
+const maskMail=m=>{const [a,d]=String(m).split('@');return a.length<=3?m:a.slice(0,3)+'***@'+d};
 const mapUrl=(lat,lng)=>`https://www.google.com/maps?q=${lat},${lng}`;
 /* GPS stamp printed on the selfie itself (like a GPS camera): name, mandal, date-time, lat/long */
 function stampPhoto(dataUrl,geo,lines){return new Promise(ok=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);
@@ -706,6 +708,15 @@ V.settings=()=>{const s=DB.settings;return `${bar('సెట్టింగ్�
  ${fld('రైతు యాప్ లింక్ (ఖాళీగా ఉంటే ఈ యాప్ లోని #farmer)','sfl',s.farmerLink,'url')}
  <h3>సోషల్ మీడియా లింకులు</h3>${fld('YouTube','syt',s.social.youtube,'url')}${fld('Instagram','sig',s.social.instagram,'url')}${fld('Facebook','sfb',s.social.facebook,'url')}${fld('LinkedIn','sli',s.social.linkedin,'url')}
  <button class="btn blk" data-act="saveset">💾 సేవ్</button></form>
+ <form class="card" id="pwF" onsubmit="return false"><h2>🔒 Admin పాస్‌వర్డ్ మార్చు · Change password</h2>
+ <p style="margin:0 0 10px;font-size:14px">కంపెనీ మెయిల్ <b>${esc(maskMail(adminMail()))}</b> కి 6 అంకెల కోడ్ వస్తుంది. ఆ కోడ్ ఇస్తేనే పాస్‌వర్డ్ మారుతుంది.</p>
+ <button class="btn ol blk" data-act="sendotp">📧 మెయిల్‌కి కోడ్ పంపు · Send code</button>
+ ${fld('మెయిల్‌లో వచ్చిన కోడ్ · Code from email','otp','','text','inputmode="numeric" autocomplete="one-time-code" maxlength="10"')}
+ ${fld('కొత్త పాస్‌వర్డ్ · New password (కనీసం 8 అక్షరాలు)','npw1','','password','autocomplete="new-password" minlength="8"')}
+ ${fld('కొత్త పాస్‌వర్డ్ మళ్ళీ · Confirm new password','npw2','','password','autocomplete="new-password" minlength="8"')}
+ <div id="pwMsg"></div>
+ <button class="btn blk" data-act="chpw">🔒 పాస్‌వర్డ్ మార్చు</button>
+ <p class="note" style="margin:8px 0 0">మార్చిన తర్వాత కొత్త పాస్‌వర్డ్‌తోనే లాగిన్ అవ్వాలి. దాన్ని ఎక్కడైనా సురక్షితంగా రాసి పెట్టుకోండి.</p></form>
  <div class="card"><h2>డేటా బ్యాకప్</h2><button class="btn ol blk" data-act="reload">🔄 తాజా డేటా లోడ్ · Refresh</button><p style="margin:0;font-size:14px">డేటా Supabase లో ఉంది. అదనపు కాపీ కావాలంటే ఇక్కడ కాపీ చేసుకోండి.</p><button class="btn ol blk" data-act="backup">📋 బ్యాకప్ కాపీ · Copy backup (JSON)</button></div>
 </main>${nav('settings')}`};
 
@@ -751,7 +762,8 @@ function shrink(file,cb){const r=new FileReader();r.onload=()=>{const im=new Ima
 const busy=(el,on)=>{if(!el)return;if(on){el.dataset.t=el.textContent;el.disabled=true;el.textContent='⏳ …'}else{el.disabled=false;if(el.dataset.t)el.textContent=el.dataset.t}};
 const fail=e=>{console.error(e);toast(isNet(e)?'⚠️ ఇంటర్నెట్ లేదు – మళ్ళీ ప్రయత్నించండి':'⚠️ '+(e.message||e))};
 document.addEventListener('submit',async e=>{if(e.target.id!=='loginF')return;e.preventDefault();const u=$('#lid').value.trim().toLowerCase(),p=$('#lpw').value;const btn=e.target.querySelector('button[type=submit]');busy(btn,true);
- try{const r=await sb.auth.signInWithPassword({email:u.includes('@')?u:`${u}@${CFG.DOMAIN}`,password:p});
+ try{let r=await sb.auth.signInWithPassword({email:u.includes('@')?u:(S.tab==='admin'&&u==='tbr'&&CFG.ADMIN_EMAIL?CFG.ADMIN_EMAIL:`${u}@${CFG.DOMAIN}`),password:p});
+  if(r.error&&!isNet(r.error)&&S.tab==='admin'&&u==='tbr'&&CFG.ADMIN_EMAIL)r=await sb.auth.signInWithPassword({email:`tbr@${CFG.DOMAIN}`,password:p});
   if(r.error){busy(btn,false);$('#app').innerHTML=V.login(isNet(r.error)?'ఇంటర్నెట్ సమస్య – మళ్ళీ ప్రయత్నించండి':/banned/i.test(r.error.message)?'మీ ఖాతా నిలిపివేయబడింది – Admin ని సంప్రదించండి':'యూజర్ ID లేదా పాస్‌వర్డ్ తప్పు');return}
   const pr=chk(await sb.from('profiles').select('*').eq('id',r.data.user.id).single());const me=mapU(pr);
   if(me.blocked||(S.tab==='admin')!==(me.role==='admin')){await sb.auth.signOut();$('#app').innerHTML=V.login(me.blocked?'మీ ఖాతా నిలిపివేయబడింది':S.tab==='admin'?'ఇది Admin ఖాతా కాదు – User ట్యాబ్ ఎంచుకోండి':'ఇది Admin ఖాతా – Admin ట్యాబ్ ఎంచుకోండి');return}
@@ -778,6 +790,18 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-tab
  const queuedMsg=r=>toast(r==='queued'?'📴 ఇంటర్నెట్ లేదు – ఫోన్‌లో సేవ్ అయింది, ఇంటర్నెట్ వచ్చాక ఆటోగా అప్‌లోడ్ అవుతుంది':'✅ సేవ్ అయింది');
  try{
  if(a==='retryfailed'){if(!FAILED.length)return;FAILED.forEach(o=>{o.tries=0;delete o.authRetry});OUT=OUT.concat(FAILED);FAILED=[];await saveOut();toast('⏳ మళ్ళీ పంపుతున్నాం…');flush();return}
+ if(a==='sendotp'){if(!isAdmin())return;const msg=t=>{$('#pwMsg').innerHTML=t};if(!navigator.onLine)return msg('<div class="err">⚠️ కోడ్ పంపడానికి ఇంటర్నెట్ కావాలి</div>');
+  busy(el,true);const se=((await sb.auth.getSession()).data.session||{}).user||{};if(!se.email||se.email.endsWith('@'+CFG.DOMAIN)){busy(el,false);return msg('<div class="err">⚠️ Admin లాగిన్‌కి ఇంకా కంపెనీ మెయిల్ జోడించలేదు – Supabase లో admin_email.sql రన్ చేసి, మళ్ళీ లాగిన్ అవ్వండి</div>')}
+  const r=await sb.auth.reauthenticate();busy(el,false);
+  if(r.error)return msg(`<div class="err">⚠️ ${esc(/rate|seconds|too many/i.test(r.error.message)?'కొద్దిసేపు ఆగి మళ్ళీ పంపండి':r.error.message)}</div>`);
+  msg(`<div class="ok">📧 కోడ్ ${esc(maskMail(se.email))} కి పంపాం. మెయిల్ (Spam ఫోల్డర్ కూడా) చూడండి.</div>`);$('#otp').focus();return}
+ if(a==='chpw'){if(!isAdmin())return;const g=x=>(($(x)||{}).value||''),code=g('#otp').replace(/\s/g,''),n1=g('#npw1'),n2=g('#npw2');const msg=t=>{$('#pwMsg').innerHTML=t?`<div class="err">⚠️ ${esc(t)}</div>`:''};
+  if(!code)return msg('ముందు "మెయిల్‌కి కోడ్ పంపు" నొక్కి, వచ్చిన కోడ్ ఇవ్వండి');if(!/^\d{6,10}$/.test(code))return msg('కోడ్ అంకెలు మాత్రమే – మెయిల్‌లో ఉన్నది సరిగ్గా టైప్ చేయండి');
+  if(n1.length<8)return msg('కొత్త పాస్‌వర్డ్ కనీసం 8 అక్షరాలు ఉండాలి');if(!/[0-9]/.test(n1)||!/[A-Za-z]/.test(n1))return msg('కొత్త పాస్‌వర్డ్‌లో అక్షరాలు, అంకెలు రెండూ ఉండాలి');
+  if(n1!==n2)return msg('రెండు కొత్త పాస్‌వర్డ్‌లు ఒకేలా లేవు');if(!navigator.onLine)return msg('పాస్‌వర్డ్ మార్చడానికి ఇంటర్నెట్ కావాలి');
+  msg('');busy(el,true);try{const r=await sb.auth.updateUser({password:n1,nonce:code});if(r.error)throw r.error;
+   ['#otp','#npw1','#npw2'].forEach(x=>{const e=$(x);if(e)e.value=''});busy(el,false);$('#pwMsg').innerHTML='<div class="ok">✅ పాస్‌వర్డ్ మార్చబడింది. ఇకపై కొత్త పాస్‌వర్డ్‌తో లాగిన్ అవ్వండి.</div>';toast('✅ పాస్‌వర్డ్ మార్చబడింది')}
+  catch(err){busy(el,false);const m=String(err.message||err);msg(isNet(err)?'ఇంటర్నెట్ సమస్య – మళ్ళీ ప్రయత్నించండి':/nonce|otp|token|expired|invalid/i.test(m)?'కోడ్ తప్పు లేదా గడువు ముగిసింది – మళ్ళీ కోడ్ పంపండి':/different/i.test(m)?'కొత్త పాస్‌వర్డ్ పాతదానికి భిన్నంగా ఉండాలి':/weak|short|characters/i.test(m)?'పాస్‌వర్డ్ బలహీనంగా ఉంది – ఇంకా పొడవుగా పెట్టండి':m)}return}
  if(a==='viewphoto'){const at=DB.attendance.find(x=>x.user===el.dataset.u&&x.at===el.dataset.at);if(at)photoSheet(el.dataset.photo,{...at,name:uname(at.user)});return}
  if(a==='logout'){await sb.auth.signOut().catch(()=>{});ME=null;DB=blank();try{localStorage.removeItem(K+'_cache')}catch(e){}await loadSettings();go('login')}
  if(a==='forgot'){const id=v('#fid').toLowerCase();if(!id)return toast('యూజర్ ID ఇవ్వండి');busy(el,true);try{chk(await sb.from('agl_resets').insert({login_id:id}))}catch(err){}busy(el,false);if(DB.settings.adminPhone)window.open(wa(DB.settings.adminPhone,`పాస్‌వర్డ్ రీసెట్ రిక్వెస్ట్\nUser ID: ${id}\nదయచేసి కొత్త పాస్‌వర్డ్ పెట్టి పంపండి.`),'_blank');toast('రిక్వెస్ట్ Admin కి పంపబడింది')}
