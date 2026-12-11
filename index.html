@@ -144,11 +144,11 @@ const DEF_SET={adminPhone:'',company:'Agriloft Harvest Pvt. Ltd.',farmerLink:'',
 function blank(){return{settings:JSON.parse(JSON.stringify(DEF_SET)),users:[],gps:[],villages:[],attendance:[],farmers:[],leads:[],resets:[],regs:[],ref:[]}}
 let DB=blank(),ME=null;
 const chk=r=>{if(r.error)throw new Error(r.error.message||'error');return r.data};
-const isNet=e=>!navigator.onLine||/fetch|network|Failed to|Load failed|timeout/i.test(String(e&&e.message||e));
+const isNet=e=>!navigator.onLine||/fetch|network|Failed to|Load failed|timeout|aborted|ERR_|offline|503|502|504/i.test(String(e&&e.message||e));
 const mapU=p=>({id:p.id,role:p.role==='admin'?'admin':'officer',name:p.full_name||p.login_id,uid:p.login_id,mobile:p.phone||'',email:p.email||'',mandal:p.mandal||'',blocked:!!p.blocked,refAccess:!!p.ref_access});
 const mapF=(r,fin)=>({...(r.data||{}),...(fin||{}),id:r.id,by:r.created_by,at:r.created_at,mandal:r.mandal,gp:r.gp_id,village:r.village_id,head:r.head,phone:r.phone,photo:r.photo_path,leadId:r.lead_id,raw:r.data||{}});
 const mapL=r=>({...(r.data||{}),id:r.id,by:r.created_by,at:r.created_at,farmer:r.farmer_id,name:r.name,phone:r.phone});
-function save(){try{localStorage.setItem(K+'_cache',JSON.stringify({me:ME,db:{...DB,attendance:DB.attendance.map(a=>({...a,photo:String(a.photo||'').startsWith('data:')?'':a.photo}))}}))}catch(e){}}
+function save(){try{localStorage.setItem(K+'_cache',JSON.stringify({me:ME,db:{...DB,attendance:DB.attendance.map(a=>({...a,photo:String(a.photo||'').startsWith('data:')?'':a.photo})),farmers:DB.farmers.map(f=>({...f,photo:String(f.photo||'').startsWith('data:')?'':f.photo}))}}))}catch(e){}}
 async function loadSettings(){try{const r=chk(await sb.from('agl_settings').select('data').eq('id',1).maybeSingle());DB.settings={...JSON.parse(JSON.stringify(DEF_SET)),...(r?.data||{})};DB.settings.social={...DEF_SET.social,...(DB.settings.social||{})}}catch(e){}}
 async function loadAll(){
  const q=(t,sel='*')=>sb.from(t).select(sel).limit(10000);
@@ -160,20 +160,40 @@ async function loadAll(){
  DB.farmers=chk(fa).map(r=>mapF(r,fin[r.id]));DB.leads=chk(le).map(mapL);
  if(isAdmin()){const [rg,rs]=await Promise.all([q('agl_regs').order('created_at'),q('agl_resets').order('created_at')]);DB.regs=rg.error?[]:rg.data.map(r=>({...r,at:r.created_at}));DB.resets=rs.error?[]:rs.data.map(r=>({id:r.id,uid:r.login_id,at:r.created_at,done:r.done}))}
  await loadRef();await loadSettings();save()}
-/* ---- offline outbox: saves wait on the phone and go up when internet returns ---- */
-let OUT=[];try{OUT=JSON.parse(localStorage.getItem(K+'_out')||'[]')}catch(e){}
-const saveOut=()=>{try{localStorage.setItem(K+'_out',JSON.stringify(OUT))}catch(e){toast('⚠️ ఫోన్ స్టోరేజ్ నిండింది')}};
+/* ---- offline outbox: every save waits safely on the phone (IndexedDB) and goes up to Supabase when internet returns ---- */
+let OUT=[],FAILED=[];
+const IDB={db:null,open(){return this.db||(this.db=new Promise((ok,no)=>{try{const r=indexedDB.open('agl_outbox',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}))},
+ async get(k){const d=await this.open();return new Promise((ok,no)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})},
+ async set(k,v){const d=await this.open();return new Promise((ok,no)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok();t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)})}};
+let outChain=Promise.resolve();
+function saveOut(){const o=JSON.parse(JSON.stringify(OUT)),f=JSON.parse(JSON.stringify(FAILED));outChain=outChain.then(()=>IDB.set('out',o)).then(()=>IDB.set('failed',f)).catch(e=>{console.error(e);try{localStorage.setItem(K+'_out',JSON.stringify(o))}catch(x){toast('⚠️ ఫోన్ స్టోరేజ్ నిండింది – ఇంటర్నెట్ ఉన్న చోట యాప్ తెరవండి')}});syncTag();return outChain}
+async function loadOut(){try{OUT=(await IDB.get('out'))||[];FAILED=(await IDB.get('failed'))||[]}catch(e){console.error(e)}
+ // move saves left by the old version (kept in localStorage) into IndexedDB, nothing is lost
+ try{const old=JSON.parse(localStorage.getItem(K+'_out')||'[]');if(old.length){OUT=OUT.concat(old);await saveOut();localStorage.removeItem(K+'_out')}}catch(e){}
+ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}}
 async function upload(dataUrl,kind){const blob=await (await fetch(dataUrl)).blob();const path=`${ME.id}/${kind}/${Date.now()}-${Math.random().toString(36).slice(2,7)}.jpg`;chk(await sb.storage.from('agl-files').upload(path,blob,{contentType:'image/jpeg'}));return path}
-async function runOp(op){if(op.photo){op.row[op.photo.field]=await upload(op.photo.data,op.photo.kind);delete op.photo}
- if(op.t==='ins')chk(await sb.from(op.table).insert(op.row));else if(op.t==='upd')chk(await sb.from(op.table).update(op.patch).eq('id',op.id))}
-async function exec(op){if(OUT.length){OUT.push(op);saveOut();flush();return 'queued'}
- try{await runOp(op);return 'ok'}catch(e){if(isNet(e)){OUT.push(op);saveOut();return 'queued'}throw e}}
+const isDup=e=>/duplicate key|23505|already exists/i.test(String(e&&e.message||e));
+const isAuth=e=>/JWT|expired|not authenticated|401|invalid claim/i.test(String(e&&e.message||e));
+async function runOp(op){if(op.photo){op.row[op.photo.field]=await upload(op.photo.data,op.photo.kind);delete op.photo;await saveOut()}
+ try{if(op.t==='ins')chk(await sb.from(op.table).insert(op.row));else if(op.t==='upd')chk(await sb.from(op.table).update(op.patch).eq('id',op.id))}
+ catch(e){if(op.t==='ins'&&isDup(e))return;throw e}} // already saved earlier (reply was lost on a weak signal) – count it as done
+async function exec(op){op.qid=uid();op.qat=new Date().toISOString();if(OUT.length){OUT.push(op);await saveOut();flush();return 'queued'}
+ try{await runOp(JSON.parse(JSON.stringify(op)));return 'ok'}catch(e){if(isNet(e)||isAuth(e)){OUT.push(op);await saveOut();return 'queued'}throw e}}
 let flushing=false;
-async function flush(){if(flushing||!OUT.length||!navigator.onLine||!ME)return;flushing=true;
- try{while(OUT.length){try{await runOp(OUT[0]);OUT.shift();saveOut()}catch(e){if(isNet(e))break;console.error(e);OUT.push(OUT.shift());saveOut();break}}}finally{flushing=false}
- if(!OUT.length)toast('✅ అన్నీ ఆన్‌లైన్‌కి సింక్ అయ్యాయి');syncTag()}
-function syncTag(){const e=$('#syncTag');if(e)e.innerHTML=OUT.length?`<span class="tag r">⏳ ${OUT.length} సేవ్‌లు ఇంటర్నెట్ కోసం వేచి ఉన్నాయి</span>`:''}
-window.addEventListener('online',flush);setInterval(flush,60000);
+async function flush(){if(flushing||!OUT.length||!navigator.onLine||!ME)return;flushing=true;let sent=0;
+ try{const T=p=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),10000))]);let data;try{({data}=await T(sb.auth.getSession()));if(!data.session){await T(sb.auth.refreshSession()).catch(()=>{});({data}=await T(sb.auth.getSession()))}}catch(e){return}if(!data.session)return;
+  while(OUT.length){const op=OUT[0];
+   try{await runOp(op);OUT.shift();sent++;await saveOut()}
+   catch(e){if(isNet(e))break;
+    if(isAuth(e)&&!op.authRetry){op.authRetry=1;try{await sb.auth.refreshSession()}catch(x){}continue}
+    console.error(e);op.tries=(op.tries||0)+1;op.err=String(e&&e.message||e);
+    if(op.tries>=5){FAILED.push(OUT.shift());await saveOut();continue} // keep it on the phone, never delete; Admin can see it
+    await saveOut();break}}}
+ finally{flushing=false}
+ if(sent&&!OUT.length){toast('✅ అన్నీ ఆన్‌లైన్‌కి సింక్ అయ్యాయి');if(navigator.onLine)loadAll().catch(()=>{})}syncTag()}
+function syncTag(){const e=$('#syncTag');if(!e)return;e.innerHTML=(OUT.length?`<span class="tag r">⏳ ${OUT.length} సేవ్‌లు ఫోన్‌లో ఉన్నాయి – ఇంటర్నెట్ వచ్చాక ఆటోగా వెళ్తాయి</span> `:'')+(FAILED.length?`<span class="tag r" data-act="retryfailed">⚠️ ${FAILED.length} సేవ్‌లు వెళ్ళలేదు – మళ్ళీ ప్రయత్నించండి</span>`:'')}
+window.addEventListener('online',()=>setTimeout(flush,1500));setInterval(flush,30000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')flush()});
 const urlCache={};
 async function signed(path){if(!path)return '';if(path.startsWith('data:'))return path;if(urlCache[path])return urlCache[path];const r=await sb.storage.from('agl-files').createSignedUrl(path,3600);return r.error?'':(urlCache[path]=r.data.signedUrl)}
 async function fn(body){const r=await sb.functions.invoke('agl-admin',{body});if(r.error){let m=r.error.message;try{const j=await r.error.context.json();m=j.error||m}catch(e){}throw new Error(m)}return r.data}
@@ -741,6 +761,7 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-tab
  const a=el.dataset.act,v=x=>($(x)||{}).value?.trim()||'';
  const queuedMsg=r=>toast(r==='queued'?'📴 ఇంటర్నెట్ లేదు – ఫోన్‌లో సేవ్ అయింది, ఇంటర్నెట్ వచ్చాక ఆటోగా అప్‌లోడ్ అవుతుంది':'✅ సేవ్ అయింది');
  try{
+ if(a==='retryfailed'){if(!FAILED.length)return;FAILED.forEach(o=>{o.tries=0;delete o.authRetry});OUT=OUT.concat(FAILED);FAILED=[];await saveOut();toast('⏳ మళ్ళీ పంపుతున్నాం…');flush();return}
  if(a==='logout'){await sb.auth.signOut().catch(()=>{});ME=null;DB=blank();try{localStorage.removeItem(K+'_cache')}catch(e){}await loadSettings();go('login')}
  if(a==='forgot'){const id=v('#fid').toLowerCase();if(!id)return toast('యూజర్ ID ఇవ్వండి');busy(el,true);try{chk(await sb.from('agl_resets').insert({login_id:id}))}catch(err){}busy(el,false);if(DB.settings.adminPhone)window.open(wa(DB.settings.adminPhone,`పాస్‌వర్డ్ రీసెట్ రిక్వెస్ట్\nUser ID: ${id}\nదయచేసి కొత్త పాస్‌వర్డ్ పెట్టి పంపండి.`),'_blank');toast('రిక్వెస్ట్ Admin కి పంపబడింది')}
  if(a==='checkin'){if(!S.selfie)return toast('ముందు సెల్ఫీ తీయండి');busy(el,true);const row={id:uid(),user_id:ME.id,at:new Date().toISOString(),lat:S.geo?.lat??null,lng:S.geo?.lng??null,accuracy_m:S.geo?.acc??null};
@@ -827,13 +848,18 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 (async()=>{
  try{const c=JSON.parse(localStorage.getItem(K+'_cache')||'null');if(c){DB={...blank(),...c.db};ME=c.me}}catch(e){}
  $('#app').innerHTML='<div class="login"><div class="card" style="text-align:center">⏳ లోడ్ అవుతోంది…</div></div>';
- try{const {data}=await sb.auth.getSession();
-  if(data.session){if(!ME||ME.id!==data.session.user.id){const pr=chk(await sb.from('profiles').select('*').eq('id',data.session.user.id).single());ME=mapU(pr)}
+ await loadOut();
+ const T=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))]);
+ try{let data={session:null},error=null;
+  if(navigator.onLine||!ME){try{({data,error}=await T(sb.auth.getSession(),ME?6000:15000))}catch(e){error=e}}
+  const offline=!navigator.onLine||(error&&isNet(error));
+  if(!data.session&&offline&&ME){/* no signal: keep the officer logged in from the phone copy; login refreshes when internet returns */}
+  else if(data.session){if(!ME||ME.id!==data.session.user.id){const pr=chk(await sb.from('profiles').select('*').eq('id',data.session.user.id).single());ME=mapU(pr)}
    if(navigator.onLine){try{const pr=chk(await sb.from('profiles').select('*').eq('id',ME.id).single());ME=mapU(pr);if(ME.blocked){await sb.auth.signOut();ME=null}else await loadAll()}catch(e){if(!isNet(e))throw e}}
   }else{ME=null;DB=blank();await loadSettings()}
  }catch(e){console.error(e);if(!ME)await loadSettings()}
  route();flush();
- try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+ try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 })();
 }
 </script>
