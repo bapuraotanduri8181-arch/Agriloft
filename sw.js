@@ -1,7 +1,7 @@
 // Agriloft CRM – offline support.
 // The app screens are kept on the phone so the app opens even with no signal in the village.
 // Data saves are NOT handled here: they wait in the phone's outbox (index.html) and go to Supabase when internet returns.
-const CACHE = 'agl-app-v3';
+const CACHE = 'agl-app-v4';
 const APP = ['./', './index.html', './config.js', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'];
 

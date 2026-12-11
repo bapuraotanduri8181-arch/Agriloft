@@ -237,8 +237,8 @@ return `<div class="login"><form class="card" id="loginF">
  <div class="tabs"><button type="button" data-tab="admin" class="${S.tab==='admin'?'on':''}">Admin</button><button type="button" data-tab="officer" class="${S.tab==='officer'?'on':''}">User / ఆఫీసర్</button></div>
  ${err?`<div class="err" role="alert">${esc(err)}</div>`:''}
  ${fld('యూజర్ ID · User ID','lid',r.u||'','text','autocapitalize="none" autocomplete="username" required')}
- ${fld('పాస్‌వర్డ్ · Password','lpw',r.p||'','password','autocomplete="current-password" required')}
- <label class="row" style="gap:8px;font-size:14px"><input type="checkbox" id="lrem" style="width:20px;min-height:20px" ${r.u?'checked':''}> గుర్తుంచుకో · Remember me</label>
+ ${fld('పాస్‌వర్డ్ · Password','lpw','','password','autocomplete="current-password" required')}
+ <label class="row" style="gap:8px;font-size:14px"><input type="checkbox" id="lrem" style="width:20px;min-height:20px" ${r.u?'checked':''}> యూజర్ ID గుర్తుంచుకో · Remember user ID</label>
  <button class="btn blk" type="submit">లాగిన్ · Login</button>
  <a class="lnk" href="#forgot" style="text-align:center;font-size:14px">పాస్‌వర్డ్ మర్చిపోయారా? · Forgot password</a>
  <a class="lnk" href="#farmer" style="text-align:center;font-size:13px;color:var(--mute)">🌾 రైతు యాప్ చూడండి · Farmer app</a>
@@ -739,7 +739,7 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='loginF')return;e.
   if(r.error){busy(btn,false);$('#app').innerHTML=V.login(isNet(r.error)?'ఇంటర్నెట్ సమస్య – మళ్ళీ ప్రయత్నించండి':/banned/i.test(r.error.message)?'మీ ఖాతా నిలిపివేయబడింది – Admin ని సంప్రదించండి':'యూజర్ ID లేదా పాస్‌వర్డ్ తప్పు');return}
   const pr=chk(await sb.from('profiles').select('*').eq('id',r.data.user.id).single());const me=mapU(pr);
   if(me.blocked||(S.tab==='admin')!==(me.role==='admin')){await sb.auth.signOut();$('#app').innerHTML=V.login(me.blocked?'మీ ఖాతా నిలిపివేయబడింది':S.tab==='admin'?'ఇది Admin ఖాతా కాదు – User ట్యాబ్ ఎంచుకోండి':'ఇది Admin ఖాతా – Admin ట్యాబ్ ఎంచుకోండి');return}
-  try{const rem=JSON.parse(localStorage.getItem(K+'_rem')||'{}');if($('#lrem').checked)rem[S.tab]={u,p};else delete rem[S.tab];localStorage.setItem(K+'_rem',JSON.stringify(rem))}catch(e){}
+  try{const rem=JSON.parse(localStorage.getItem(K+'_rem')||'{}');if($('#lrem').checked)rem[S.tab]={u};else delete rem[S.tab];localStorage.setItem(K+'_rem',JSON.stringify(rem))}catch(e){}
   ME=me;$('#app').innerHTML='<div class="login"><div class="card" style="text-align:center">⏳ డేటా లోడ్ అవుతోంది…</div></div>';await loadAll();flush();go(isAdmin()?'admin':'home')
  }catch(err){busy(btn,false);$('#app').innerHTML=V.login('లాగిన్ కాలేదు: '+(isNet(err)?'ఇంటర్నెట్ సమస్య':err.message))}});
 document.addEventListener('change',e=>{const t=e.target;
@@ -843,6 +843,7 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-tab
 });
 window.addEventListener('hashchange',route);
 try{S.pc=JSON.parse(localStorage.getItem(K+'_pc')||'null')}catch(e){}
+try{const rm=JSON.parse(localStorage.getItem(K+'_rem')||'{}');let ch=false;for(const k in rm)if(rm[k]&&'p' in rm[k]){delete rm[k].p;ch=true}if(ch)localStorage.setItem(K+'_rem',JSON.stringify(rm))}catch(e){} // old versions kept the password in plain text – remove it
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){S.pcHid=true}else setTimeout(pendingCall,500)});
 /* ---- start ---- */
 (async()=>{
