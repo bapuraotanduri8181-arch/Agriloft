@@ -137,6 +137,8 @@ const money=n=>n===''||n==null||isNaN(+n)?'—':'₹ '+(+n).toLocaleString('en-I
 
 /* ================= Supabase (settings come from config.js) ================= */
 const CFG={DOMAIN:'agriloft.app',...(window.AGL_CONFIG||{})};
+const GV_SITE='https://bapuraotanduri8181-arch.github.io/greenvalley/';const GV_WEB='\n\n🌐 ప్లాట్ సైజులు, లేఅవుట్, ఫోటోలు: '+GV_SITE;
+const gvSiteMsg=nm=>`నమస్తే${nm?' '+nm+' గారు':''}, Green Valley (Golet, Asifabad) – DTCP & TG RERA అనుమతి ఉన్న ఓపెన్ ప్లాట్లు, ఫార్మింగ్ ప్లాట్లు. ప్లాట్ సైజులు, లేఅవుట్, ఫోటోలు ఈ వెబ్‌సైట్‌లో చూడండి:\n${GV_SITE}`;
 if(!/^https:\/\//.test(CFG.SUPABASE_URL||"")||!CFG.SUPABASE_KEY||/PASTE/.test(CFG.SUPABASE_KEY)){document.getElementById('app').innerHTML='<div class="login"><div class="card"><h2>⚙️ సెటప్ పూర్తి కాలేదు</h2><p>config.js ఫైల్‌లో Supabase Project URL, Publishable key పెట్టండి.</p></div></div>';throw new Error('config missing')}
 const sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'agl-auth'}});
 const FIN_KEYS=['finStatus','house','assets','loans','needLoan','seedSrc','fertCost','sellWhere'];
@@ -582,10 +584,11 @@ V.gv=()=>{const ls=myLeads().slice().reverse();const fl=S.gvf||'all';const t=tod
  return `${bar('Green Valley లీడ్స్','ప్లాట్ లీడ్స్ · ఈరోజు కాల్స్ '+callsToday(isAdmin()?null:ME.id),{gold:true,back:isAdmin()?'admin':'home'})}<main>
  <div class="chips gch">${[['all','అన్నీ '+ls.length],['visit','ఈరోజు సైట్ విజిట్'],['follow','ఫాలో-అప్ ఈరోజు/పాతవి'],['booked','బుకింగ్ అయినవి']].map(([k,l])=>`<label class="ch"><input type="radio" name="gvf" value="${k}" ${fl===k?'checked':''}><span>${l}</span></label>`).join('')}</div>
  ${r.length?r.map(l=>`<div class="lirow"><a class="li" href="#lead-${l.id}"><span><b>${esc(l.name)}</b><i>${esc(l.village||'')} · ${esc(l.job||'')}${l.visit?' · 📅 '+esc(l.visit):''}${isAdmin()?' · '+esc(uname(l.by)):''}${esc(lastCall(l))}</i></span><span class="tag g">${esc(l.status||'New')}</span></a>${l.phone?`<a class="btn call" href="${tel(l.phone)}" data-act="call" data-id="${l.id}" aria-label="Call ${esc(l.name)}">📞</a>`:''}</div>`).join(''):'<div class="card">లీడ్స్ లేవు.</div>'}
- <button class="btn gold blk" data-act="newlead">+ కొత్త లీడ్ · New lead</button></main>${nav('gv')}`};
+ <button class="btn gold blk" data-act="newlead">+ కొత్త లీడ్ · New lead</button>
+ <div class="card"><h3>🌐 Green Valley వెబ్‌సైట్</h3><div class="row"><a class="btn ol" style="flex:1" href="${GV_SITE}" target="_blank" rel="noopener">వెబ్‌సైట్ చూడండి</a><a class="btn wa" style="flex:1" href="https://wa.me/?text=${encodeURIComponent(gvSiteMsg(''))}" target="_blank" rel="noopener">📲 లింక్ షేర్</a></div></div></main>${nav('gv')}`};
 
 V.lead=(id)=>{const l=id==='new'?{id:'new',name:'',phone:'',village:'',job:'',fin:'',status:'New',visit:'',follow:'',booking:{}}:DB.leads.find(x=>x.id===id);if(!l||(!isAdmin()&&l.by!==ME.id&&id!=='new'))return V.gv();const b=l.booking||{};
- const msg=k=>{const nm=l.name;if(k==='visit')return `నమస్తే ${nm} గారు, Green Valley (Golet, Asifabad) ఓపెన్ ప్లాట్స్ సైట్ విజిట్ ${l.visit||'త్వరలో'} న ఏర్పాటు చేశాం. మీకు అనుకూలమేనా? – ${ME.name}, Omkara Groups`;if(k==='res')return `నమస్తే ${nm} గారు, మీ Green Valley సైట్ విజిట్ ను మళ్ళీ షెడ్యూల్ చేద్దాం. మీకు ఏ రోజు, ఏ సమయం అనుకూలం? – ${ME.name}`;return `నమస్తే ${nm} గారు, Green Valley ప్లాట్స్ గురించి మీ నిర్ణయం ఏమైనా తీసుకున్నారా? ఏమైనా సందేహాలుంటే చెప్పండి. – ${ME.name}, Omkara Groups`};
+ const msg=k=>{const nm=l.name;if(k==='visit')return `నమస్తే ${nm} గారు, Green Valley (Golet, Asifabad) ఓపెన్ ప్లాట్స్ సైట్ విజిట్ ${l.visit||'త్వరలో'} న ఏర్పాటు చేశాం. మీకు అనుకూలమేనా? – ${ME.name}, Omkara Groups`+GV_WEB;if(k==='res')return `నమస్తే ${nm} గారు, మీ Green Valley సైట్ విజిట్ ను మళ్ళీ షెడ్యూల్ చేద్దాం. మీకు ఏ రోజు, ఏ సమయం అనుకూలం? – ${ME.name}`+GV_WEB;return `నమస్తే ${nm} గారు, Green Valley ప్లాట్స్ గురించి మీ నిర్ణయం ఏమైనా తీసుకున్నారా? ఏమైనా సందేహాలుంటే చెప్పండి. – ${ME.name}, Omkara Groups`+GV_WEB};
  return `${bar(id==='new'?'కొత్త లీడ్':esc(l.name),'Green Valley customer',{gold:true,back:'gv'})}<main>
  <form class="card" id="leadF" onsubmit="return false">
  ${fld('పేరు · Name *','name',l.name)}<div class="row">${fld('ఫోన్ · Phone *','phone',l.phone,'tel','inputmode="numeric" maxlength="10"')}${fld('గ్రామం · Village','village',l.village)}</div>
@@ -600,7 +603,7 @@ V.lead=(id)=>{const l=id==='new'?{id:'new',name:'',phone:'',village:'',job:'',fi
  <button class="btn gold blk" data-act="savelead" data-id="${l.id}">💾 సేవ్ · Save</button></form>
  ${id!=='new'&&l.phone?`<div class="card"><h3>📞 కాల్ · Call</h3><a class="btn call blk" href="${tel(l.phone)}" data-act="call" data-id="${l.id}">📞 ${esc(l.phone)} కి కాల్ చేయండి</a><button class="btn ol blk" data-act="logcall" data-id="${l.id}">📝 కాల్ ఫలితం రాయండి · Log a call</button>
  ${callHist(l)}</div>`:''}
- ${id!=='new'&&l.phone?`<div class="card"><h3>WhatsApp – ఒక్క క్లిక్</h3><a class="btn wa blk" target="_blank" rel="noopener" href="${wa(l.phone,msg('visit'))}">📲 సైట్ విజిట్ షెడ్యూల్</a><div class="row"><a class="btn wa" style="flex:1" target="_blank" rel="noopener" href="${wa(l.phone,msg('res'))}">రీషెడ్యూల్</a><a class="btn wa" style="flex:1" target="_blank" rel="noopener" href="${wa(l.phone,msg('fu'))}">ఫాలో-అప్</a></div></div>`:''}
+ ${id!=='new'&&l.phone?`<div class="card"><h3>WhatsApp – ఒక్క క్లిక్</h3><a class="btn wa blk" target="_blank" rel="noopener" href="${wa(l.phone,msg('visit'))}">📲 సైట్ విజిట్ షెడ్యూల్</a><div class="row"><a class="btn wa" style="flex:1" target="_blank" rel="noopener" href="${wa(l.phone,msg('res'))}">రీషెడ్యూల్</a><a class="btn wa" style="flex:1" target="_blank" rel="noopener" href="${wa(l.phone,msg('fu'))}">ఫాలో-అప్</a></div><a class="btn ol blk" target="_blank" rel="noopener" href="${wa(l.phone,gvSiteMsg(l.name))}">🌐 వెబ్‌సైట్ లింక్ పంపు</a></div>`:''}
  ${l.farmer?`<a class="btn ol blk" href="#f-${l.farmer}">🌾 రైతు సర్వే చూడండి</a>`:''}</main>`};
 
 /* ---- Admin ---- */
@@ -845,7 +848,7 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-tab
   const upd={calls:[...(L.calls||[]),c]};if(c.next)upd.follow=c.next;if(st)upd.status=st;
   const data={};for(const k of Object.keys(L))if(!['id','by','at','farmer','name','phone'].includes(k))data[k]=L[k];Object.assign(data,upd);
   busy(el,true);const r=await exec({t:'upd',table:'agl_leads',id:L.id,patch:{data,updated_at:new Date().toISOString()}});Object.assign(L,upd);save();closeSheet();queuedMsg(r);
-  if(sendWa&&L.phone){const miss=['noans','busy','off'].includes(res);const txt=miss?`నమస్తే ${L.name} గారు, Green Valley (Golet, Asifabad) ఓపెన్ ప్లాట్స్ గురించి మీకు కాల్ చేశాను. మీకు అనుకూలమైన సమయం చెప్పండి, మళ్ళీ కాల్ చేస్తాను. – ${ME.name}, Omkara Groups`:`నమస్తే ${L.name} గారు, ఇప్పుడే మాట్లాడినందుకు ధన్యవాదాలు 🙏 Green Valley (Golet, Asifabad) ఓపెన్ ప్లాట్స్ గురించి ఏ సందేహం ఉన్నా అడగండి.${c.next?' '+c.next+' న మళ్ళీ సంప్రదిస్తాను.':''} – ${ME.name}, Omkara Groups`;window.open(wa(L.phone,txt),'_blank')}
+  if(sendWa&&L.phone){const miss=['noans','busy','off'].includes(res);const txt=miss?`నమస్తే ${L.name} గారు, Green Valley (Golet, Asifabad) ఓపెన్ ప్లాట్స్ గురించి మీకు కాల్ చేశాను. మీకు అనుకూలమైన సమయం చెప్పండి, మళ్ళీ కాల్ చేస్తాను. – ${ME.name}, Omkara Groups`:`నమస్తే ${L.name} గారు, ఇప్పుడే మాట్లాడినందుకు ధన్యవాదాలు 🙏 Green Valley (Golet, Asifabad) ఓపెన్ ప్లాట్స్ గురించి ఏ సందేహం ఉన్నా అడగండి.${c.next?' '+c.next+' న మళ్ళీ సంప్రదిస్తాను.':''} – ${ME.name}, Omkara Groups`+GV_WEB;window.open(wa(L.phone,txt),'_blank')}
   route()}
  if(a==='newlead')go('lead-new');
  if(a==='savelead'){const f={name:v('#name'),phone:v('#phone'),village:v('#village'),job:v('#job'),fin:v('#fin'),status:v('#status'),visit:v('#visit'),follow:v('#follow'),lnotes:v('#lnotes'),booking:{plot:v('#plot'),size:v('#size'),amount:v('#amount'),advance:v('#advance'),agr:v('#agr'),reg:v('#reg')}};
